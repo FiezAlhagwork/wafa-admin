@@ -23,6 +23,7 @@ import Image, { type StaticImageData } from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/cn";
+import { focusRingOnBlue } from "../layout/styles";
 import customerCode from "./screens/customer-code.webp";
 import directory from "./screens/directory.webp";
 import merchantBirthday from "./screens/merchant-birthday.webp";
@@ -153,12 +154,13 @@ function Phone({ src, className }: { src: StaticImageData; className?: string })
 }
 
 /** The merchant features as a list; the one you click is explained in the panel beside it. */
-export function MerchantFeatures({ items }: { items: Item[] }) {
+export function MerchantFeatures({ items, nextLabel }: { items: Item[]; nextLabel: string }) {
   const [selected, setSelected] = useState(0);
   const current = items[selected] ?? items[0];
   if (!current) return null;
   const CurrentIcon = icons[selected] ?? Palette;
   const screen = screens[selected] ?? screens[0];
+  const nextIndex = (selected + 1) % items.length;
 
   return (
     <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_1.4fr] lg:gap-6">
@@ -195,22 +197,82 @@ export function MerchantFeatures({ items }: { items: Item[] }) {
       </ul>
 
       <div
-        aria-live="polite"
         data-reveal="end"
         style={{ "--reveal-delay": "200ms" } as CSSProperties}
-        className="grid gap-8 overflow-hidden rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:grid-cols-[1fr_auto] sm:px-9 sm:pt-11"
+        className={cn(
+          "relative isolate grid gap-8 overflow-hidden rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:grid-cols-[1fr_auto] sm:px-9 sm:pt-11",
+          // Faint dots, like the grid on a sheet of stamps.
+          "bg-[radial-gradient(color-mix(in_oklab,var(--color-neutral-0)_9%,transparent)_1.6px,transparent_1.7px)] bg-size-[22px_22px]",
+        )}
       >
-        <div key={selected} className="flex animate-enter flex-col gap-4 sm:pb-9">
-          <span className="grid size-14 place-items-center rounded-full bg-amber text-ink">
-            <CurrentIcon aria-hidden weight="fill" className="size-7" />
-          </span>
-          <h4 className="text-2xl font-bold">{current.title}</h4>
-          <p className="text-lg leading-8 text-neutral-0/80">{current.text}</p>
+        {/* The feature's number, big and faint in the corner. */}
+        <span
+          key={`number-${selected}`}
+          aria-hidden
+          className="pointer-events-none absolute start-5 -bottom-8 -z-10 animate-enter text-[11rem] leading-none font-black text-neutral-0/6 select-none"
+        >
+          {String(selected + 1).padStart(2, "0")}
+        </span>
+
+        <div className="flex flex-col gap-6 sm:pb-9">
+          <div key={selected} aria-live="polite" className="flex animate-enter flex-col items-start gap-4">
+            <span className="grid size-14 place-items-center rounded-full bg-amber text-ink">
+              <CurrentIcon aria-hidden weight="fill" className="size-7" />
+            </span>
+            <h4 className="text-2xl font-bold">
+              {current.title}
+              <svg
+                aria-hidden
+                viewBox="0 0 200 12"
+                preserveAspectRatio="none"
+                className="mt-2 block h-2.5 w-full fill-none stroke-amber stroke-[3.5]"
+              >
+                <path
+                  d="M2 8 Q12 1 22 7 T42 7 T62 7 T82 7 T102 7 T122 7 T142 7 T162 7 T182 7 T198 7"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            </h4>
+            <p className="text-lg leading-8 text-neutral-0/80">{current.text}</p>
+          </div>
+
+          {/* Where you are among the features, and a button to the next one. */}
+          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="flex items-center">
+              {items.map((item, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  aria-label={item.title}
+                  aria-current={index === selected}
+                  onClick={() => setSelected(index)}
+                  className={cn("grid h-6 place-items-center rounded-full px-0.75", focusRingOnBlue)}
+                >
+                  <span
+                    className={cn(
+                      "block h-1.5 rounded-full transition-all duration-300",
+                      index === selected ? "w-8 bg-amber" : "w-4.5 bg-neutral-0/25",
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelected(nextIndex)}
+              className={cn(
+                "ms-auto inline-flex items-center gap-2 rounded-full border border-neutral-0/30 bg-neutral-0/6 px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors hover:bg-neutral-0/12",
+                focusRingOnBlue,
+              )}
+            >
+              {nextLabel.replace("{title}", items[nextIndex]?.title ?? "")}
+              <CaretRight aria-hidden weight="bold" className="size-4 rtl:-scale-x-100" />
+            </button>
+          </div>
         </div>
 
         <div key={`screen-${selected}`} aria-hidden className="relative isolate mx-auto flex items-end self-end">
-          {/* The amber circle behind the phone. */}
-          <span className="absolute inset-x-0 bottom-10 -z-10 mx-auto size-72 animate-enter rounded-full bg-amber" />
           {screen?.back && (
             <Phone
               src={screen.back}

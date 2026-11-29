@@ -36,7 +36,7 @@ export async function Features() {
             <Storefront aria-hidden weight="duotone" className="size-6 text-brand" />
             {t("merchants.title")}
           </h3>
-          <MerchantFeatures items={merchantItems} />
+          <MerchantFeatures items={merchantItems} nextLabel={t.raw("merchants.next") as string} />
         </div>
 
         {/* Customers: the app on a phone beside what it does for them */}

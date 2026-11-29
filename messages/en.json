@@ -87,6 +87,7 @@
       "lead": "Two apps that work together: a merchant app to run cards and customers, and a free customer app to collect stamps.",
       "merchants": {
         "title": "For merchants",
+        "next": "Next: {title}",
         "items": [
           {
             "title": "Cards in your style",
