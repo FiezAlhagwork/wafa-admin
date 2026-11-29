@@ -6,6 +6,7 @@
     "switchLocaleLabel": "اعرض هذه الصفحة بالعربية",
     "nav": {
       "label": "Main navigation",
+      "home": "Home",
       "features": "Features",
       "how": "How it works",
       "pricing": "Pricing",

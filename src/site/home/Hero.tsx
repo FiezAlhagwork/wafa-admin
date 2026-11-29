@@ -33,7 +33,8 @@ export async function Hero() {
   }));
 
   return (
-    <section className="relative overflow-hidden border-b border-border bg-bg">
+    // id="home": the header's first link, marked as current while the hero is on screen
+    <section id="home" className="relative scroll-mt-28 overflow-hidden border-b border-border bg-bg">
       <StampsBackdrop variant="hero" />
       <HeroShowcase
         cards={cards}
