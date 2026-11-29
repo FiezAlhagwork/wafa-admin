@@ -65,7 +65,7 @@ const chipIcons: [Icon, Icon][] = [
  * A number that counts up from 0 when it appears ("+18" counts too). Anything else, or reduced motion, shows as is.
  * It writes to the DOM directly, so the server and the first render already show the final value.
  */
-function CountUp({ value }: { value: string }) {
+function CountUp({ value, delay = 0 }: { value: string; delay?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -74,15 +74,15 @@ function CountUp({ value }: { value: string }) {
     if (!node || !match || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const sign = match[1] ?? "";
     const target = Number(match[2]);
-    const start = performance.now();
+    const start = performance.now() + delay;
     let frame = requestAnimationFrame(function step(now) {
-      const progress = Math.min((now - start) / 900, 1);
+      const progress = Math.min(Math.max((now - start) / 900, 0), 1);
       const eased = 1 - (1 - progress) ** 3;
       node.textContent = `${sign}${Math.round(target * eased)}`;
       if (progress < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [value]);
+  }, [value, delay]);
 
   return (
     <span ref={ref} dir={/^\+?\d+$/.test(value) ? "ltr" : undefined}>
@@ -106,7 +106,7 @@ function PopChip({
   className?: string;
 }) {
   return (
-    <span style={{ animationDelay: `${delay}ms` }} className={cn("absolute z-20 animate-enter", className)}>
+    <span style={{ animationDelay: `${delay}ms` }} className={cn("absolute z-20 origin-center animate-pop", className)}>
       <span
         className={cn(
           "flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 whitespace-nowrap text-ink shadow-2xl",
@@ -126,7 +126,7 @@ function PopChip({
               /^\+?\d+$/.test(chip.value) ? "text-xl font-black" : "text-base font-bold",
             )}
           >
-            <CountUp value={chip.value} />
+            <CountUp value={chip.value} delay={delay} />
           </span>
         </span>
       </span>
@@ -138,9 +138,18 @@ function PopChip({
  * A phone cut off at the bottom, so it sits on the panel's bottom edge: a thin glossy frame, the front camera
  * and two side buttons.
  */
-function Phone({ src, className }: { src: StaticImageData; className?: string }) {
+function Phone({
+  src,
+  className,
+  style,
+}: {
+  src: StaticImageData;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
     <div
+      style={style}
       className={cn(
         "rounded-t-[2.75rem] bg-linear-145 from-neutral-700 via-ink to-neutral-800 px-2.5 pt-2.5 shadow-2xl ring-[1.5px] ring-neutral-600",
         "before:absolute before:inset-x-0 before:top-5 before:z-10 before:mx-auto before:size-3 before:rounded-full before:bg-ink before:ring-2 before:ring-neutral-800",
@@ -276,20 +285,21 @@ export function MerchantFeatures({ items, nextLabel }: { items: Item[]; nextLabe
           {screen?.back && (
             <Phone
               src={screen.back}
-              className="absolute start-0 bottom-0 w-48 origin-bottom animate-enter -rotate-6 rtl:rotate-6 sm:w-52"
+              style={{ animationDelay: "350ms" }}
+              className="absolute start-0 bottom-0 w-48 origin-bottom animate-peek -rotate-6 rtl:rotate-6 sm:w-52"
             />
           )}
           {screen && (
             <Phone
               src={screen.front}
-              className={cn("relative w-56 animate-rise sm:w-62", screen.back && "ms-20")}
+              className={cn("relative w-56 origin-bottom animate-rise sm:w-62", screen.back && "ms-20")}
             />
           )}
           {current.chips?.[0] && (
             <PopChip
               chip={current.chips[0]}
               icon={chipIcons[selected]?.[0] ?? Star}
-              delay={350}
+              delay={650}
               className="-start-4 top-24 rotate-3 sm:-start-8"
             />
           )}
@@ -298,7 +308,7 @@ export function MerchantFeatures({ items, nextLabel }: { items: Item[]; nextLabe
               chip={current.chips[1]}
               icon={chipIcons[selected]?.[1] ?? Star}
               accent
-              delay={500}
+              delay={850}
               className="-end-2 bottom-16 -rotate-4 sm:-end-4"
             />
           )}
