@@ -38,7 +38,7 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
             (the bottom-left corner of the image, which the clip cuts out) amber on top.
           */}
           <Link href="/" aria-label={t("brand")} className={cn("flex shrink-0 items-center rounded-2xl", focusRingOnBlue)}>
-            <span aria-hidden className="relative block size-16">
+            <span aria-hidden className="relative block size-11 sm:size-12">
               <span
                 className="absolute inset-0 bg-neutral-0 mask-contain mask-center mask-no-repeat print:bg-brand"
                 style={{ maskImage: "url(/brand/wafa-logo.png)", WebkitMaskImage: "url(/brand/wafa-logo.png)" }}

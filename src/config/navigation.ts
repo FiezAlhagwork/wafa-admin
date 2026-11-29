@@ -20,8 +20,12 @@ export type NavItem = {
   icon: Icon;
   /** Missing = every role (the home page). The sidebar hides the item without it; the screen checks again. */
   permission?: AdminPermission;
-  /** A count from `GET /admin/overview` alerts, shown as a badge when above zero. */
-  count?: "payments_pending" | "deletion_requests_new";
+  /**
+   * A count from `GET /admin/overview` alerts, shown as a badge when above zero. Only work waiting for someone:
+   * deletions count the merchants still in their waiting period, not `deletion_requests_new` (any request from the
+   * last 7 days, including customer deletions, which are done at once and wait for nobody).
+   */
+  count?: "payments_pending" | "merchants_pending_deletion";
 };
 
 export type NavGroup = {
@@ -40,7 +44,7 @@ export const navigation: NavGroup[] = [
       { href: "/admin/payments", label: "الدفعات", icon: CreditCard, permission: "review-payments", count: "payments_pending" },
       { href: "/admin/merchants", label: "التجار", icon: Storefront, permission: "view-merchants-and-customers" },
       { href: "/admin/customers", label: "الزبائن", icon: Users, permission: "view-merchants-and-customers" },
-      { href: "/admin/deletion-requests", label: "طلبات الحذف", icon: UserMinus, permission: "execute-deletion-requests", count: "deletion_requests_new" },
+      { href: "/admin/deletion-requests", label: "طلبات الحذف", icon: UserMinus, permission: "execute-deletion-requests", count: "merchants_pending_deletion" },
     ],
   },
   {
