@@ -299,7 +299,7 @@ export function MerchantFeatures({ items, nextLabel }: { items: Item[]; nextLabe
               icon={chipIcons[selected]?.[1] ?? Star}
               accent
               delay={500}
-              className="-end-4 bottom-16 -rotate-4 sm:-end-10"
+              className="-end-2 bottom-16 -rotate-4 sm:-end-4"
             />
           )}
         </div>
