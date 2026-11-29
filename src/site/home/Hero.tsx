@@ -68,14 +68,16 @@ export async function Hero() {
           A hand holding the customer app on its card list. The photo is cut off at the wrist, so it stands on
           the section's bottom edge (no bottom padding on this side) and comes in last, after the text.
         */}
-        <Image
-          src={heroApp}
-          alt=""
-          preload
-          sizes="(min-width: 1024px) 24rem, (min-width: 640px) 22rem, 18rem"
-          className="hero-enter mx-auto w-72 sm:w-88 lg:w-96"
-          style={enterDelay(600)}
-        />
+        {/* The wrapper comes in on load; the photo inside sways gently, pivoting on the wrist (hero-phone-sway). */}
+        <div className="hero-enter mx-auto -mb-4 w-72 sm:w-88 lg:w-96" style={enterDelay(600)}>
+          <Image
+            src={heroApp}
+            alt=""
+            preload
+            sizes="(min-width: 1024px) 24rem, (min-width: 640px) 22rem, 18rem"
+            className="hero-phone-sway w-full"
+          />
+        </div>
       </div>
     </section>
   );

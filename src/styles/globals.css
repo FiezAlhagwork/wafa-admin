@@ -136,6 +136,30 @@
 }
 
 
+/*
+ * Website hero: the hand holding the phone sways gently, pivoting on the bottom edge where the photo is cut off
+ * at the wrist. The photo runs a little past the section's bottom (hidden there), so the wrist never lifts off it.
+ */
+@keyframes hero-phone-sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+.hero-phone-sway {
+  transform-origin: 50% 100%;
+  animation: hero-phone-sway 6s ease-in-out infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-phone-sway {
+    animation: none;
+  }
+}
+
 /* Website: faint stamps drifting slowly in the background of the hero and the about section. */
 @keyframes stamp-float {
   0%,
