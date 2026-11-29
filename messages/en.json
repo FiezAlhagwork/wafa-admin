@@ -33,11 +33,19 @@
       "description": "Wafa turns the paper stamp card into a card on your customer's phone: they collect stamps by showing their code and get their reward from your shop. Free for customers, with a free trial for merchants."
     },
     "hero": {
+      "badgeNew": "New",
+      "badge": "Loyalty cards, now digital",
       "title": "Give your customers a reason to come back",
-      "lead": "A digital stamp card for your shop, with your colour, icon and reward, on your customer's phone. They get a stamp on every visit by showing their code, and collect the reward when the card is full.",
-      "downloadCta": "Get the app",
+      "lead": "A digital stamp card for your shop, with your colour, icon and reward, on your customer's phone.",
+      "joinCta": "Join as a merchant",
+      "joinMessage": "Hi, I'd like to join Wafa as a merchant",
       "howCta": "How it works",
-      "stores": "The customer app is on"
+      "points": [
+        "Free for your customers",
+        "No paper, no stamps to lose",
+        "On Android and iPhone"
+      ],
+      "stores": "Customer app:"
     },
     "about": {
       "eyebrow": "What is Wafa?",
