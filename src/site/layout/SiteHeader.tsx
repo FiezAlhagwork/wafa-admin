@@ -23,7 +23,7 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
 
   return (
     // The header floats a little below the top edge as one brand-blue pill: the logo in a white circle at the
-    // start, the section links in the middle, and the download button as a white pill at the end.
+    // start, the section links in the middle, and the download button as an amber pill at the end.
     // The page stays visible around it and scrolls behind it, so only the pill takes clicks.
     // It slides away while scrolling down and comes back on the way up (AutoHideHeader).
     <AutoHideHeader className="pointer-events-none sticky top-0 z-20 px-3 pt-3 sm:px-6 sm:pt-5 print:static print:p-0">
@@ -80,7 +80,7 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
           <Link
             href={{ pathname: "/", hash: "download" }}
             className={cn(
-              "hidden h-12 items-center gap-2 rounded-full bg-neutral-0 px-6 font-bold text-brand transition-colors hover:bg-brand-soft active:translate-y-px sm:inline-flex sm:h-14",
+              "hidden h-12 items-center gap-2 rounded-full bg-amber px-6 font-bold text-ink transition-colors hover:bg-amber-hover active:translate-y-px sm:inline-flex sm:h-14",
               focusRingOnBlue,
             )}
           >
