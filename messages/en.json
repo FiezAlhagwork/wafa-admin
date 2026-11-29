@@ -90,27 +90,33 @@
         "items": [
           {
             "title": "Cards in your style",
-            "text": "Choose the number of stamps, the reward, the colour and the icon, and publish more than one card for your shop."
+            "text": "Choose the number of stamps, the reward, the colour and the icon, and publish more than one card for your shop.",
+            "chips": [{ "label": "Coffee card", "value": "10 stamps" }, { "label": "Reward", "value": "A free coffee" }]
           },
           {
             "title": "A stamp in one scan",
-            "text": "Scan the customer's code and add a stamp in seconds, or add it by phone number before they install the app."
+            "text": "Scan the customer's code and add a stamp in seconds, or add it by phone number before they install the app.",
+            "chips": [{ "label": "Stamp added", "value": "4 of 10" }, { "label": "In", "value": "2 seconds" }]
           },
           {
             "title": "Offers that reach your customers",
-            "text": "Send a text campaign that arrives as a notification, only to people who hold your card."
+            "text": "Send a text campaign that arrives as a notification, only to people who hold your card.",
+            "chips": [{ "label": "New notification", "value": "Weekend offer" }, { "label": "Reaches", "value": "42 customers" }]
           },
           {
             "title": "Birthday wishes",
-            "text": "See which of your customers have a birthday today, and send them your wishes yourself."
+            "text": "See which of your customers have a birthday today, and send them your wishes yourself.",
+            "chips": [{ "label": "Birthdays today", "value": "3" }, { "label": "Layla's gift", "value": "A free coffee" }]
           },
           {
             "title": "Stats and customers",
-            "text": "Follow stamps, rewards and your customer list, so you know who keeps coming back."
+            "text": "Follow stamps, rewards and your customer list, so you know who keeps coming back.",
+            "chips": [{ "label": "Stamps today", "value": "+18" }, { "label": "Customers who return", "value": "42" }]
           },
           {
             "title": "Your shop in the directory",
-            "text": "Your shop appears with its logo, cover and cards to every customer app user."
+            "text": "Your shop appears with its logo, cover and cards to every customer app user.",
+            "chips": [{ "label": "Shops in Damascus", "value": "6" }, { "label": "Yasmine Café", "value": "2 cards" }]
           }
         ]
       },

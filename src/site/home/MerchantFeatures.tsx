@@ -1,17 +1,26 @@
 "use client";
 
 import {
+  BellRinging,
   CaretRight,
   Cake,
+  Cards,
   ChartLineUp,
+  CheckCircle,
+  Coffee,
+  Gift,
+  MapPin,
   Megaphone,
   Palette,
   QrCode,
+  Star,
   Storefront,
+  Timer,
+  Users,
   type Icon,
 } from "@phosphor-icons/react";
 import Image, { type StaticImageData } from "next/image";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/cn";
 import customerCode from "./screens/customer-code.webp";
@@ -22,7 +31,8 @@ import merchantCard from "./screens/merchant-card.webp";
 import merchantScan from "./screens/merchant-scan.webp";
 import merchantStats from "./screens/merchant-stats.webp";
 
-type Item = { title: string; text: string };
+type Chip = { label: string; value: string };
+type Item = { title: string; text: string; chips?: Chip[] };
 
 /** One icon per item, in the same order as home.features.merchants.items. */
 const icons: Icon[] = [Palette, QrCode, Megaphone, Cake, ChartLineUp, Storefront];
@@ -39,6 +49,89 @@ const screens: { front: StaticImageData; back?: StaticImageData }[] = [
   { front: merchantStats },
   { front: directory },
 ];
+
+/** The icons of the two cards that pop out of each screen, in the same order as the items. */
+const chipIcons: [Icon, Icon][] = [
+  [Coffee, Gift],
+  [CheckCircle, Timer],
+  [BellRinging, Users],
+  [Cake, Gift],
+  [Star, Users],
+  [MapPin, Cards],
+];
+
+/**
+ * A number that counts up from 0 when it appears ("+18" counts too). Anything else, or reduced motion, shows as is.
+ * It writes to the DOM directly, so the server and the first render already show the final value.
+ */
+function CountUp({ value }: { value: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    const match = /^(\+?)(\d+)$/.exec(value);
+    if (!node || !match || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const sign = match[1] ?? "";
+    const target = Number(match[2]);
+    const start = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const progress = Math.min((now - start) / 900, 1);
+      const eased = 1 - (1 - progress) ** 3;
+      node.textContent = `${sign}${Math.round(target * eased)}`;
+      if (progress < 1) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+
+  return (
+    <span ref={ref} dir={/^\+?\d+$/.test(value) ? "ltr" : undefined}>
+      {value}
+    </span>
+  );
+}
+
+/** A small card popping out of the phone with the key detail of its screen. */
+function PopChip({
+  chip,
+  icon: ChipIcon,
+  accent,
+  delay,
+  className,
+}: {
+  chip: Chip;
+  icon: Icon;
+  accent?: boolean;
+  delay: number;
+  className?: string;
+}) {
+  return (
+    <span style={{ animationDelay: `${delay}ms` }} className={cn("absolute z-20 animate-enter", className)}>
+      <span
+        className={cn(
+          "flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 whitespace-nowrap text-ink shadow-2xl",
+          accent ? "bg-amber" : "bg-neutral-0",
+        )}
+      >
+        <span
+          className={cn("grid size-9 shrink-0 place-items-center rounded-xl", accent ? "bg-neutral-0" : "bg-amber-soft")}
+        >
+          <ChipIcon weight="fill" className="size-5 text-brand" />
+        </span>
+        <span className="block text-start">
+          <span className={cn("block text-xs", accent ? "text-ink" : "text-fg-muted")}>{chip.label}</span>
+          <span
+            className={cn(
+              "block leading-tight",
+              /^\+?\d+$/.test(chip.value) ? "text-xl font-black" : "text-base font-bold",
+            )}
+          >
+            <CountUp value={chip.value} />
+          </span>
+        </span>
+      </span>
+    </span>
+  );
+}
 
 /**
  * A phone cut off at the bottom, so it sits on the panel's bottom edge: a thin glossy frame, the front camera
@@ -115,14 +208,38 @@ export function MerchantFeatures({ items }: { items: Item[] }) {
           <p className="text-lg leading-8 text-neutral-0/80">{current.text}</p>
         </div>
 
-        <div key={`screen-${selected}`} aria-hidden className="relative mx-auto flex animate-enter items-end self-end">
+        <div key={`screen-${selected}`} aria-hidden className="relative isolate mx-auto flex items-end self-end">
+          {/* The amber circle behind the phone. */}
+          <span className="absolute inset-x-0 bottom-10 -z-10 mx-auto size-72 animate-enter rounded-full bg-amber" />
           {screen?.back && (
             <Phone
               src={screen.back}
-              className="absolute start-0 bottom-0 w-48 origin-bottom -rotate-6 rtl:rotate-6 sm:w-52"
+              className="absolute start-0 bottom-0 w-48 origin-bottom animate-enter -rotate-6 rtl:rotate-6 sm:w-52"
             />
           )}
-          {screen && <Phone src={screen.front} className={cn("relative w-56 sm:w-62", screen.back && "ms-20")} />}
+          {screen && (
+            <Phone
+              src={screen.front}
+              className={cn("relative w-56 animate-rise sm:w-62", screen.back && "ms-20")}
+            />
+          )}
+          {current.chips?.[0] && (
+            <PopChip
+              chip={current.chips[0]}
+              icon={chipIcons[selected]?.[0] ?? Star}
+              delay={350}
+              className="-start-4 top-24 rotate-3 sm:-start-8"
+            />
+          )}
+          {current.chips?.[1] && (
+            <PopChip
+              chip={current.chips[1]}
+              icon={chipIcons[selected]?.[1] ?? Star}
+              accent
+              delay={500}
+              className="-end-4 bottom-16 -rotate-4 sm:-end-10"
+            />
+          )}
         </div>
       </div>
     </div>
