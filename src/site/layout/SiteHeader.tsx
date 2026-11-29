@@ -1,6 +1,5 @@
 import { DownloadSimple } from "@phosphor-icons/react/ssr";
 import { getLocale, getTranslations } from "next-intl/server";
-import { focusRing } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { cn } from "@/lib/cn";
@@ -8,6 +7,7 @@ import { AutoHideHeader } from "./AutoHideHeader";
 import { MobileMenu } from "./MobileMenu";
 import { NavLinks } from "./NavLinks";
 import { siteNav } from "./site-nav";
+import { focusRingOnBlue } from "./styles";
 
 type SiteHeaderProps = {
   /** Path of the current page without the locale prefix, so the switch keeps the reader on the same page. */
@@ -22,23 +22,28 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
   const links = siteNav.map((section) => ({ section, label: t(`nav.${section}`) }));
 
   return (
-    // An open header with no box: the logo, the section links as a row of tabs, and the download button.
-    // It slides away while scrolling down and comes back on the way up (AutoHideHeader), and once the page
-    // has moved it takes a frosted paper background so it stays readable over the sections.
-    <AutoHideHeader className="sticky top-0 z-20 border-b border-transparent px-4 sm:px-6 data-scrolled:border-border data-scrolled:bg-bg/85 data-scrolled:backdrop-blur-md print:static print:p-0">
+    // The header floats a little below the top edge as one brand-blue pill: the logo in a white circle at the
+    // start, the section links in the middle, and the download button as a white pill at the end.
+    // The page stays visible around it and scrolls behind it, so only the pill takes clicks.
+    // It slides away while scrolling down and comes back on the way up (AutoHideHeader).
+    <AutoHideHeader className="pointer-events-none sticky top-0 z-20 px-3 pt-3 sm:px-6 sm:pt-5 print:static print:p-0">
       <a
         href="#content"
         className="sr-only rounded-md bg-brand px-3 py-2 text-sm text-brand-on focus:not-sr-only focus:absolute focus:start-4 focus:top-3"
       >
         {t("skipToContent")}
       </a>
-      <div className="relative mx-auto flex h-20 max-w-6xl items-center gap-6">
+      <div className="pointer-events-auto relative mx-auto flex max-w-5xl items-center gap-3 rounded-full bg-brand p-2 text-neutral-0 shadow-popup sm:gap-4 print:bg-transparent print:shadow-none">
         {/*
-          The transparent logo, painted with two masks of the same image: all of it brand blue, then the two dots
-          (the bottom-left corner of the image, which the clip cuts out) amber on top.
+          The transparent logo in a white circle, painted with two masks of the same image: all of it brand blue,
+          then the two dots (the bottom-left corner of the image, which the clip cuts out) amber on top.
         */}
-        <Link href="/" aria-label={t("brand")} className={cn("flex shrink-0 items-center rounded-xl", focusRing)}>
-          <span aria-hidden className="relative block size-11 sm:size-12">
+        <Link
+          href="/"
+          aria-label={t("brand")}
+          className={cn("grid size-12 shrink-0 place-items-center rounded-full bg-neutral-0 sm:size-14", focusRingOnBlue)}
+        >
+          <span aria-hidden className="relative block size-8 sm:size-9">
             <span
               className="absolute inset-0 bg-brand mask-contain mask-center mask-no-repeat"
               style={{ maskImage: "url(/brand/wafa-logo.png)", WebkitMaskImage: "url(/brand/wafa-logo.png)" }}
@@ -54,19 +59,19 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
           </span>
         </Link>
 
-        <nav aria-label={t("nav.label")} className="hidden items-center gap-1 lg:flex print:hidden">
+        <nav aria-label={t("nav.label")} className="hidden flex-1 items-center justify-center gap-1 lg:flex print:hidden">
           <NavLinks links={links} variant="bar" />
         </nav>
 
-        <div className="ms-auto flex items-center gap-2 sm:gap-4 print:hidden">
+        <div className="ms-auto flex items-center gap-1 sm:gap-3 lg:ms-0 print:hidden">
           <Link
             href={pathname}
             locale={otherLocale}
             lang={otherLocale}
             aria-label={t("switchLocaleLabel")}
             className={cn(
-              "inline-flex h-11 items-center rounded-lg px-2 font-medium text-fg-muted transition-colors hover:text-fg",
-              focusRing,
+              "inline-flex h-11 items-center rounded-full px-3 font-medium text-neutral-0/80 transition-colors hover:text-neutral-0",
+              focusRingOnBlue,
             )}
           >
             {t("switchLocale")}
@@ -75,8 +80,8 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
           <Link
             href={{ pathname: "/", hash: "download" }}
             className={cn(
-              "hidden h-11 items-center gap-2 rounded-full bg-brand px-5 font-bold text-brand-on transition-colors hover:bg-brand-hover active:translate-y-px sm:inline-flex",
-              focusRing,
+              "hidden h-12 items-center gap-2 rounded-full bg-neutral-0 px-6 font-bold text-brand transition-colors hover:bg-brand-soft active:translate-y-px sm:inline-flex sm:h-14",
+              focusRingOnBlue,
             )}
           >
             <DownloadSimple aria-hidden weight="bold" className="size-5" />

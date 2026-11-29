@@ -11,13 +11,10 @@ const alwaysShownAbove = 120;
 /**
  * The site header's outer element: it slides away while the reader scrolls down and comes back
  * as soon as they scroll up. It stays put while anything inside it has keyboard focus.
- * Once the page has moved at all it sets data-scrolled, so the header can take a background
- * and stay readable over the sections behind it.
  */
 export function AutoHideHeader({ className, children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const [hidden, setHidden] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     let last = window.scrollY;
@@ -26,7 +23,6 @@ export function AutoHideHeader({ className, children }: { className?: string; ch
     const update = () => {
       queued = false;
       const y = window.scrollY;
-      setScrolled(y > 4);
       const delta = y - last;
       if (Math.abs(delta) < threshold) return;
       last = y;
@@ -47,11 +43,10 @@ export function AutoHideHeader({ className, children }: { className?: string; ch
   return (
     <header
       ref={ref}
-      data-scrolled={scrolled || undefined}
       onFocusCapture={() => setHidden(false)}
       className={cn(
         className,
-        "transition-[translate,background-color,border-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
+        "transition-transform duration-300 ease-out motion-reduce:transition-none",
         hidden && "-translate-y-[calc(100%+1rem)]",
       )}
     >
