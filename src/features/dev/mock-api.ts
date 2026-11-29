@@ -39,7 +39,8 @@ function overview(withFinance: boolean): AdminOverview {
       payments_overdue: 1,
       payments_duplicate_reference: 1,
       deletion_requests_new: 3,
-      merchants_pending_deletion: 0,
+      // Merchant 110, in its waiting period in the deletions mock
+      merchants_pending_deletion: 1,
     },
     finance: withFinance ? { month: "2026-11", count: 86, price_usd: "1245.50", amount_syp: "16191500.00" } : null,
   };
