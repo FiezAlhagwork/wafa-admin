@@ -1,161 +1,74 @@
 "use client";
 
 import {
-  Cake,
   CaretRight,
+  Cake,
   ChartLineUp,
-  Check,
-  Coffee,
-  ForkKnife,
   Megaphone,
   Palette,
   QrCode,
-  Scissors,
   Storefront,
   type Icon,
 } from "@phosphor-icons/react";
+import Image, { type StaticImageData } from "next/image";
 import { useState, type CSSProperties } from "react";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/cn";
+import customerCode from "./screens/customer-code.webp";
+import directory from "./screens/directory.webp";
+import merchantBirthday from "./screens/merchant-birthday.webp";
+import merchantCampaign from "./screens/merchant-campaign.webp";
+import merchantCard from "./screens/merchant-card.webp";
+import merchantScan from "./screens/merchant-scan.webp";
+import merchantStats from "./screens/merchant-stats.webp";
 
 type Item = { title: string; text: string };
-
-/** Sample text inside the illustrations under each feature. */
-export type VisualText = {
-  stamp: string;
-  campaignLabel: string;
-  campaignText: string;
-  birthdayMonth: string;
-  birthdayDay: string;
-  birthdayBadge: string;
-  statsStamps: string;
-  statsStampsLabel: string;
-  statsRewards: string;
-  statsRewardsLabel: string;
-  shopName: string;
-  shopMeta: string;
-};
 
 /** One icon per item, in the same order as home.features.merchants.items. */
 const icons: Icon[] = [Palette, QrCode, Megaphone, Cake, ChartLineUp, Storefront];
 
-/** Shop icons and card colors a merchant can pick, for the first illustration. */
-const cardChoices: { Shop: Icon; tone: string }[] = [
-  { Shop: Coffee, tone: "bg-amber text-ink" },
-  { Shop: Cake, tone: "bg-teal text-ink" },
-  { Shop: Scissors, tone: "bg-info text-neutral-0" },
-  { Shop: ForkKnife, tone: "bg-neutral-0 text-brand" },
+/**
+ * One app screen per item, in the same order. The scan feature also shows the customer's code behind the
+ * merchant's scanner. The names and numbers in the screens are samples, not live data.
+ */
+const screens: { front: StaticImageData; back?: StaticImageData }[] = [
+  { front: merchantCard },
+  { front: merchantScan, back: customerCode },
+  { front: merchantCampaign },
+  { front: merchantBirthday },
+  { front: merchantStats },
+  { front: directory },
 ];
 
-/** Bar heights of the sample chart in the stats illustration. */
-const bars = ["h-4", "h-7", "h-3", "h-10", "h-6", "h-12"];
-
 /**
- * The small illustration under each feature, one per item, so every card shows its own thing.
- * Decorative only: the names and numbers in it are samples, not live data.
+ * A phone cut off at the bottom, so it sits on the panel's bottom edge: a thin glossy frame, the front camera
+ * and two side buttons.
  */
-function FeatureVisual({ index, text }: { index: number; text: VisualText }) {
-  if (index === 0) {
-    return (
-      <div aria-hidden className="flex items-center gap-4">
-        {cardChoices.map(({ Shop, tone }, choice) => (
-          <span
-            key={choice}
-            className={cn(
-              "grid size-12 place-items-center rounded-xl",
-              tone,
-              choice === 0 && "outline-2 outline-offset-2 outline-neutral-0",
-            )}
-          >
-            <Shop weight="fill" className="size-6" />
-          </span>
-        ))}
-      </div>
-    );
-  }
-
-  if (index === 1) {
-    return (
-      <div aria-hidden className="flex items-center gap-3">
-        <QrCode weight="duotone" className="size-9" />
-        <CaretRight weight="bold" className="size-4 text-amber rtl:-scale-x-100" />
-        <span className="inline-flex items-center gap-2 rounded-full bg-neutral-0/15 px-4 py-2">
-          <Check weight="bold" className="size-4 text-amber" />
-          {text.stamp}
-        </span>
-      </div>
-    );
-  }
-
-  if (index === 2) {
-    return (
-      <div aria-hidden className="max-w-sm rounded-2xl rounded-ss-sm bg-neutral-0/15 px-4 py-3">
-        <p className="text-sm text-neutral-0/70">{text.campaignLabel}</p>
-        <p className="mt-1">{text.campaignText}</p>
-      </div>
-    );
-  }
-
-  if (index === 3) {
-    return (
-      <div aria-hidden className="flex flex-wrap items-center gap-3">
-        <span className="min-w-16 rounded-xl bg-neutral-0 px-3 py-2 text-center text-ink">
-          <span className="block text-xs">{text.birthdayMonth}</span>
-          <span className="block text-xl leading-tight font-bold">{text.birthdayDay}</span>
-        </span>
-        <span className="inline-flex items-center gap-2 rounded-full bg-amber px-4 py-2 font-bold text-ink">
-          <Cake weight="fill" className="size-5" />
-          {text.birthdayBadge}
-        </span>
-      </div>
-    );
-  }
-
-  if (index === 4) {
-    return (
-      <div aria-hidden className="flex flex-wrap items-end gap-6">
-        <span className="flex h-12 items-end gap-1.5">
-          {bars.map((height, bar) => (
-            <span key={bar} className={cn("w-3 rounded-t-sm bg-amber", height)} />
-          ))}
-        </span>
-        <span className="flex gap-6">
-          <span className="block">
-            <span className="block text-2xl leading-none font-black tabular-nums">{text.statsStamps}</span>
-            <span className="block text-sm text-neutral-0/70">{text.statsStampsLabel}</span>
-          </span>
-          <span className="block">
-            <span className="block text-2xl leading-none font-black tabular-nums">{text.statsRewards}</span>
-            <span className="block text-sm text-neutral-0/70">{text.statsRewardsLabel}</span>
-          </span>
-        </span>
-      </div>
-    );
-  }
-
+function Phone({ src, className }: { src: StaticImageData; className?: string }) {
   return (
-    <div aria-hidden className="flex max-w-sm items-center gap-3 rounded-2xl bg-neutral-0/12 px-3 py-2.5">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber text-ink">
-        <Coffee weight="fill" className="size-5" />
-      </span>
-      <span className="block min-w-0">
-        <span className="block truncate font-bold">{text.shopName}</span>
-        <span className="block truncate text-sm text-neutral-0/70">{text.shopMeta}</span>
-      </span>
-      <CaretRight weight="bold" className="ms-auto size-4 shrink-0 text-neutral-0/60 rtl:-scale-x-100" />
+    <div
+      className={cn(
+        "rounded-t-[2.75rem] bg-linear-145 from-neutral-700 via-ink to-neutral-800 px-2.5 pt-2.5 shadow-2xl ring-[1.5px] ring-neutral-600",
+        "before:absolute before:inset-x-0 before:top-5 before:z-10 before:mx-auto before:size-3 before:rounded-full before:bg-ink before:ring-2 before:ring-neutral-800",
+        "after:absolute after:-end-0.75 after:top-30 after:h-16 after:w-0.75 after:rounded-e-sm after:bg-neutral-700 after:shadow-[0_5.5rem_0_var(--color-neutral-700)]",
+        className,
+      )}
+    >
+      <Image src={src} alt="" sizes="16rem" className="w-full rounded-t-[2.15rem]" />
     </div>
   );
 }
 
 /** The merchant features as a list; the one you click is explained in the panel beside it. */
-export function MerchantFeatures({ items, visuals }: { items: Item[]; visuals: VisualText }) {
+export function MerchantFeatures({ items }: { items: Item[] }) {
   const [selected, setSelected] = useState(0);
   const current = items[selected] ?? items[0];
   if (!current) return null;
   const CurrentIcon = icons[selected] ?? Palette;
+  const screen = screens[selected] ?? screens[0];
 
   return (
-    <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+    <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_1.4fr] lg:gap-6">
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
         {items.map((item, index) => {
           const ItemIcon = icons[index] ?? Palette;
@@ -192,9 +105,9 @@ export function MerchantFeatures({ items, visuals }: { items: Item[]; visuals: V
         aria-live="polite"
         data-reveal="end"
         style={{ "--reveal-delay": "200ms" } as CSSProperties}
-        className="flex min-h-72 flex-col gap-4 rounded-3xl bg-brand p-7 text-neutral-0 sm:p-9"
+        className="grid gap-8 overflow-hidden rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:grid-cols-[1fr_auto] sm:px-9 sm:pt-11"
       >
-        <div key={selected} className="flex animate-enter flex-col gap-4">
+        <div key={selected} className="flex animate-enter flex-col gap-4 sm:pb-9">
           <span className="grid size-14 place-items-center rounded-full bg-amber text-ink">
             <CurrentIcon aria-hidden weight="fill" className="size-7" />
           </span>
@@ -202,8 +115,14 @@ export function MerchantFeatures({ items, visuals }: { items: Item[]; visuals: V
           <p className="text-lg leading-8 text-neutral-0/80">{current.text}</p>
         </div>
 
-        <div key={`visual-${selected}`} className="mt-auto animate-enter border-t border-neutral-0/15 pt-6">
-          <FeatureVisual index={selected} text={visuals} />
+        <div key={`screen-${selected}`} aria-hidden className="relative mx-auto flex animate-enter items-end self-end">
+          {screen?.back && (
+            <Phone
+              src={screen.back}
+              className="absolute start-0 bottom-0 w-48 origin-bottom -rotate-6 rtl:rotate-6 sm:w-52"
+            />
+          )}
+          {screen && <Phone src={screen.front} className={cn("relative w-56 sm:w-62", screen.back && "ms-20")} />}
         </div>
       </div>
     </div>

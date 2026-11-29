@@ -10,7 +10,7 @@ import {
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import customerCard from "./customer-card.webp";
-import { MerchantFeatures, type VisualText } from "./MerchantFeatures";
+import { MerchantFeatures } from "./MerchantFeatures";
 import { SectionHeading } from "./SectionHeading";
 import { StampsBackdrop } from "./StampsBackdrop";
 
@@ -22,7 +22,6 @@ const customerIcons = [DeviceMobile, QrCode, MagnifyingGlass, BellSimpleSlash];
 export async function Features() {
   const t = await getTranslations("home.features");
   const merchantItems = t.raw("merchants.items") as Item[];
-  const merchantVisuals = t.raw("merchants.visuals") as VisualText;
   const customerItems = t.raw("customers.items") as Item[];
 
   return (
@@ -37,7 +36,7 @@ export async function Features() {
             <Storefront aria-hidden weight="duotone" className="size-6 text-brand" />
             {t("merchants.title")}
           </h3>
-          <MerchantFeatures items={merchantItems} visuals={merchantVisuals} />
+          <MerchantFeatures items={merchantItems} />
         </div>
 
         {/* Customers: the app on a phone beside what it does for them */}
