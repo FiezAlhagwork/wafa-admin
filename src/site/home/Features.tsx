@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import customerApp from "./customer-app.webp";
+import customerCard from "./customer-card.webp";
 import { MerchantFeatures, type VisualText } from "./MerchantFeatures";
 import { SectionHeading } from "./SectionHeading";
 import { StampsBackdrop } from "./StampsBackdrop";
@@ -46,14 +46,14 @@ export async function Features() {
           className="grid items-center gap-10 overflow-hidden rounded-3xl bg-brand p-6 text-neutral-0 sm:p-10 lg:grid-cols-[2fr_3fr] lg:gap-14"
         >
           {/*
-            A hand holding the customer app on its card list. The photo is cut off at the wrist, so it sits on the
-            panel's bottom edge (the negative margin cancels the padding) and comes last on small screens.
+            The customer app on a card's details, with its reward ready. The phone is cut off at the bottom, so it
+            sits on the panel's bottom edge (the negative margin cancels the padding) and comes last on small screens.
           */}
           <Image
-            src={customerApp}
+            src={customerCard}
             alt=""
-            sizes="(min-width: 640px) 18rem, 16rem"
-            className="order-last mx-auto -mb-6 w-64 self-end sm:-mb-10 sm:w-72 lg:order-none"
+            sizes="(min-width: 640px) 16rem, 15rem"
+            className="order-last mx-auto -mb-6 w-60 self-end sm:-mb-10 sm:w-64 lg:order-none"
           />
 
           <div className="flex flex-col gap-6">
