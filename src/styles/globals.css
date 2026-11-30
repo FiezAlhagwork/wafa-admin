@@ -124,8 +124,8 @@
     }
   }
 
-  /* Website: the active segment of a slideshow filling up while its slide stays (6s). */
-  --animate-progress: progress 6s linear both;
+  /* Website: the active segment of a slideshow filling up while its slide stays: its 1.5s entrance + 2s still. */
+  --animate-progress: progress 3.5s linear both;
 
   @keyframes progress {
     from {

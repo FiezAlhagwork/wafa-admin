@@ -38,11 +38,7 @@ export async function Features() {
           </h3>
           <MerchantFeatures
             items={merchantItems}
-            labels={{
-              next: t.raw("merchants.next") as string,
-              pause: t("merchants.pause"),
-              play: t("merchants.play"),
-            }}
+            labels={{ next: t.raw("merchants.next") as string }}
           />
         </div>
 

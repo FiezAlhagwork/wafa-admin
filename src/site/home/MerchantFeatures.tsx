@@ -9,9 +9,8 @@ import {
   CheckCircle,
   Coffee,
   Gift,
+  Check,
   MapPin,
-  Pause,
-  Play,
   Megaphone,
   Palette,
   QrCode,
@@ -34,7 +33,7 @@ import merchantScan from "./screens/merchant-scan.webp";
 import merchantStats from "./screens/merchant-stats.webp";
 
 type Chip = { label: string; value: string };
-type Item = { title: string; text: string; chips?: Chip[] };
+type Item = { title: string; text: string; points?: string[]; chips?: Chip[] };
 
 /** One icon per item, in the same order as home.features.merchants.items. */
 const icons: Icon[] = [Palette, QrCode, Megaphone, Cake, ChartLineUp, Storefront];
@@ -164,18 +163,17 @@ function Phone({
 }
 
 /** One panel for the merchant features, one at a time: the segments and the next button move between them. */
-type Labels = { next: string; pause: string; play: string };
+type Labels = { next: string };
 
 export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Labels }) {
   const [selected, setSelected] = useState(0);
-  // The panel turns to the next feature on its own; it holds while the pointer or focus is inside it, while it
-  // is off screen, or after the visitor pauses it. With reduced motion it never turns on its own.
-  const [stopped, setStopped] = useState(false);
+  // The panel turns to the next feature on its own; it holds while the pointer or focus is inside it, and while
+  // it is off screen. With reduced motion it never turns on its own.
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
-  const held = stopped || hovered || focused || !onScreen;
+  const held = hovered || focused || !onScreen;
 
   useEffect(() => {
     const node = panelRef.current;
@@ -240,6 +238,18 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
             </svg>
           </h4>
           <p className="max-w-md text-lg leading-8 text-neutral-0/80">{current.text}</p>
+          {current.points && (
+            <ul className="mt-1 grid gap-2.5">
+              {current.points.map((point) => (
+                <li key={point} className="flex items-center gap-2.5 text-base">
+                  <span className="grid size-5.5 shrink-0 place-items-center rounded-full bg-amber text-ink">
+                    <Check aria-hidden weight="bold" className="size-3.5" />
+                  </span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* Where you are among the features, and a button to the next one. */}
@@ -272,21 +282,6 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
                 </span>
               </button>
             ))}
-            <button
-              type="button"
-              aria-label={stopped ? labels.play : labels.pause}
-              onClick={() => setStopped(!stopped)}
-              className={cn(
-                "ms-2 grid size-8 place-items-center rounded-full text-neutral-0/80 transition-colors hover:bg-neutral-0/12 hover:text-neutral-0",
-                focusRingOnBlue,
-              )}
-            >
-              {stopped ? (
-                <Play aria-hidden weight="fill" className="size-4" />
-              ) : (
-                <Pause aria-hidden weight="fill" className="size-4" />
-              )}
-            </button>
           </div>
           <button
             type="button"
