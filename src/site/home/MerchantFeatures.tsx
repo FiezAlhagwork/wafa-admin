@@ -58,7 +58,7 @@ function Phone({
     <div
       style={style}
       className={cn(
-        "rounded-t-[2.75rem] bg-linear-145 from-neutral-700 via-ink to-neutral-800 px-2.5 pt-2.5 shadow-2xl ring-[1.5px] ring-neutral-600",
+        "rounded-t-[2.75rem] bg-linear-145 from-neutral-700 via-ink to-neutral-800 px-2.5 pt-2.5 shadow-[-30px_50px_70px_-10px_rgb(0_0_0/0.55)] ring-[1.5px] ring-neutral-600",
         "before:absolute before:inset-x-0 before:top-5 before:z-10 before:mx-auto before:size-3 before:rounded-full before:bg-ink before:ring-2 before:ring-neutral-800",
         "after:absolute after:-end-0.75 after:top-30 after:h-16 after:w-0.75 after:rounded-e-sm after:bg-neutral-700 after:shadow-[0_5.5rem_0_var(--color-neutral-700)]",
         className,
@@ -205,26 +205,26 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       </div>
 
       {/*
-        The phone sits on the start side (the right in Arabic), leaning a little to the right, and under the text
-        on small screens. The negative bottom margins hide the corner the tilt lifts off the panel's edge.
+        The phone sits on the start side (the right in Arabic), and under the text on small screens. It is turned
+        in 3D towards the text, as if coming out of the panel; the perspective lives on this wrapper.
       */}
       <div
         key={`screen-${selected}`}
         aria-hidden
-        className="relative isolate mx-auto flex items-end self-end sm:order-first"
+        className="relative isolate mx-auto flex items-end self-end perspective-[1100px] sm:order-first"
       >
         {screen?.back && (
           <Phone
             src={screen.back}
             style={{ animationDelay: "350ms" }}
-            className="absolute start-0 -bottom-5 w-48 origin-bottom rotate-9 animate-peek sm:w-52 lg:w-56"
+            className="absolute start-0 bottom-0 w-48 origin-bottom -rotate-x-6 -rotate-y-22 animate-peek sm:w-52 lg:w-56"
           />
         )}
         {screen && (
           <Phone
             src={screen.front}
             className={cn(
-              "relative -mb-3 w-56 origin-bottom rotate-3 animate-rise sm:w-62 lg:w-68",
+              "relative -mb-3 w-56 origin-bottom -rotate-x-6 -rotate-y-22 animate-rise sm:w-62 lg:w-68",
               screen.back && "ms-20",
             )}
           />
