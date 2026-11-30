@@ -1376,7 +1376,7 @@ export interface paths {
         /**
          * طابور المراجعة
          * @description `PENDING` (الافتراضي) الأقدم أول، والباقي الأحدث أول. الصلاحية `review-payments` (مراجع المدفوعات بس).
-         *     الصورة مو الدليل: طابق وصول المبلغ مع الحساب قبل القبول.
+         *     الصورة مو الدليل: طابق وصول المبلغ مع الحساب قبل القبول. كل الفلاتر بتشتغل مع بعض.
          */
         get: operations["adminListPayments"];
         put?: never;
@@ -1614,6 +1614,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/lookups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * قوائم فلاتر التجار وتعديل النوع
+         * @description المحافظات وأنواع النشاط والباقات، بترتيب الإدارة، **مع غير الفعّالة**: تجار قدام لسا عليهم، والفلتر لازم يلاقيهم.
+         *     `is_active` بيحدد شو بينعرض بقائمة تعديل النوع (`PATCH /admin/merchants/{id}` بيقبل الفعّال بس). الصلاحية
+         *     `view-merchants-and-customers`، فالمدير والدعم بيشوفوها. إدارة القوائم بتضل بصلاحياتها (`manage-lookups`،
+         *     `manage-packages`).
+         */
+        get: operations["adminLookups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * قائمة الانتظار
+         * @description الأحدث أول. `q` رقم (أي صيغة مقبولة) أو جزء من اسم صاحب المحل أو اسم المحل. `meta.total` عدد القائمة كلها.
+         *     `added_by` مين ضاف المحل من اللوحة، و`null` لتسجيلات الموقع. الصلاحية `view-merchants-and-customers`.
+         */
+        get: operations["adminListWaitlist"];
+        put?: never;
+        /**
+         * إضافة محل لقائمة الانتظار
+         * @description بعد اتصال أو زيارة. `source = dashboard` و`added_by` = الأدمن، وبينسجّل بسجل التدقيق (`waitlist.added`).
+         *     رقم موجود بالقائمة بيرجع `422` (`phone: taken`).
+         */
+        post: operations["adminAddWaitlistEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/customers": {
         parameters: {
             query?: never;
@@ -1622,8 +1671,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * البحث عن زبون بالرقم كامل
-         * @description ما في تصفّح. بيرجّع زبون واحد أو قائمة فاضية، والرقم مخفي. الصلاحية `view-merchants-and-customers`.
+         * البحث عن زبون بالرقم، أو قائمة كل الزبائن للمدير العام
+         * @description **مع `phone`:** الزبون صاحب الرقم الكامل، أو قائمة فاضية. الصلاحية `view-merchants-and-customers` (كل يلي بيشوفوا
+         *     الزبائن). **بدون `phone`:** كل الزبائن، الأحدث أول، بالمؤشر، مع `meta.total`، وبحث بالاسم بـ`q`. هاد للصلاحية
+         *     `browse-customers` بس (المدير العام)، والباقي بياخدوا `403`. الرقم دايماً مخفي، وكشفه بـ`reveal-phone`.
          */
         get: operations["adminFindCustomer"];
         put?: never;
@@ -1978,6 +2029,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * التسجيل بقائمة الانتظار من الموقع
+         * @description فورم الموقع قبل الإطلاق: المحل وطريقة التواصل مع صاحبه. **رقم وحد = تسجيل وحد**: الرقم الموجود بيرجع `200`
+         *     بنفس الرد وما بيتغيّر شي (`0933…` و`+963933…` نفس الرقم). حقل `website` مخفي عن الناس (honeypot): إذا انعبّى
+         *     الرد نجاح وما بينحفظ شي. 10 محاولات بالساعة لكل IP. الرد فيه عدد المنتظرين، لعرضه بعد التسجيل.
+         */
+        post: operations["publicJoinWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/lookups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * المحافظات وأنواع الأنشطة لفورم قائمة الانتظار
+         * @description الفعّالة بس، بترتيب الإدارة. نفس قوائم `merchant/lookups` بدون تسجيل دخول. الرد فيه `Cache-Control: public, max-age=300`.
+         */
+        get: operations["publicLookups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/waitlist/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * كم محل ناطر الإطلاق
+         * @description العدد الحقيقي (الموقع + يلي انضافوا من لوحة الإدارة). الرد فيه `Cache-Control: public, max-age=60`.
+         */
+        get: operations["publicWaitlistCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/account-deletion/otp": {
         parameters: {
             query?: never;
@@ -2090,7 +2203,7 @@ export interface components {
         /** @enum {string} */
         AdminRole: "super_admin" | "admin" | "payments_reviewer" | "support";
         /** @enum {string} */
-        AdminPermission: "manage-admin-accounts" | "manage-packages" | "manage-settings" | "grant-extensions" | "view-audit-log" | "review-payments" | "view-financials" | "suspend-merchants" | "execute-deletion-requests" | "cancel-stamps" | "manage-lookups" | "edit-business-identity" | "edit-customer-birthdate" | "view-merchants-and-customers" | "reveal-customer-phone";
+        AdminPermission: "manage-admin-accounts" | "manage-packages" | "manage-settings" | "grant-extensions" | "view-audit-log" | "review-payments" | "view-financials" | "suspend-merchants" | "execute-deletion-requests" | "cancel-stamps" | "manage-lookups" | "edit-business-identity" | "edit-customer-birthdate" | "view-merchants-and-customers" | "reveal-customer-phone" | "browse-customers";
         /** @enum {string} */
         ErrorCode: "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "VALIDATION_FAILED" | "RATE_LIMITED" | "APP_VERSION_UNSUPPORTED" | "SERVER_ERROR" | "OTP_INVALID" | "OTP_EXPIRED" | "OTP_ATTEMPTS_EXCEEDED" | "OTP_RESEND_TOO_SOON" | "POLICY_VERSION_OUTDATED" | "POLICY_CONSENT_REQUIRED" | "PROFILE_INCOMPLETE" | "PROFILE_ALREADY_COMPLETED" | "UNDER_AGE" | "REGISTRATION_INCOMPLETE" | "REGISTRATION_STEP_MISMATCH" | "PIN_REQUIRED" | "PIN_INVALID" | "PIN_LOCKED" | "PIN_RESET_REQUIRES_RECENT_LOGIN" | "QR_INVALID" | "QR_EXPIRED" | "SCAN_TOKEN_EXPIRED" | "STAMP_INTERVAL" | "REWARD_READY_REDEEM_FIRST" | "NO_REWARD_READY" | "REDEEM_REQUIRES_QR" | "REWARD_ALREADY_REDEEMED" | "CARD_SUSPENDED" | "MERCHANT_STATUS_BLOCKS_ACTION" | "CARDS_LIMIT_REACHED" | "BIRTHDAY_NOT_TODAY" | "CAMPAIGN_WEEKLY_LIMIT_REACHED" | "CAMPAIGN_CONTAINS_LINK" | "PAYMENT_ALREADY_PENDING" | "PRICE_NOT_AVAILABLE" | "KEEP_CARDS_REQUIRED" | "PAYMENT_NOT_PENDING" | "TRIAL_NOT_EXTENDABLE" | "MERCHANT_STATUS_CONFLICT" | "DELETION_REQUEST_NOT_PENDING";
         Error: {
@@ -2566,6 +2679,26 @@ export interface components {
             message: string;
             gift: string | null;
         };
+        AdminLookupItem: {
+            id: number;
+            name: string;
+            is_active: boolean;
+        };
+        WaitlistEntry: {
+            id: number;
+            owner_name: string;
+            phone: components["schemas"]["Phone"];
+            business_name: string;
+            business_type: components["schemas"]["Lookup"];
+            governorate: components["schemas"]["Lookup"];
+            /** @enum {string} */
+            source: "website" | "dashboard";
+            added_by: {
+                id: number;
+                name: string;
+            } | null;
+            created_at: components["schemas"]["DateTime"];
+        };
         CursorMeta: {
             /** @description `null` = ما في صفحات بعد */
             next_cursor: string | null;
@@ -2691,6 +2824,20 @@ export interface components {
         };
         /** @enum {string} */
         PaymentRejectionReason: "transfer_not_received" | "amount_short" | "unclear_image" | "invalid_proof";
+        PackageCreateInput: {
+            name: string;
+            cards_limit: number;
+            weekly_campaigns_limit: number;
+            /** @default true */
+            is_active: boolean;
+            /** @description إذا ما انبعت، الباقة بتنحط آخر القائمة (أكبر `sort_order` موجود + 1) */
+            sort_order?: number;
+            prices: {
+                /** @enum {integer} */
+                duration_months: 1 | 3 | 12;
+                price_usd: number;
+            }[];
+        };
         PackageInput: {
             name?: string;
             cards_limit?: number;
@@ -2711,6 +2858,12 @@ export interface components {
             weekly_campaigns_limit: number;
             is_active: boolean;
             sort_order: number;
+            /**
+             * @description التجار يلي حدود الباقة بتنطبق عليهم هلق، يعني يلي رح يتأثروا فوراً بأي تغيير بالحدود: فترتهم الحالية عليها، أو
+             *     آخر فترة إلهم إذا كانوا بـ`GRACE` أو `EXPIRED`. نفس معنى فلتر `package_id` بـ`GET /admin/merchants`. المحذوفين
+             *     (`DELETED`) ما بينعدّوا.
+             */
+            merchants_count: number;
             prices: {
                 /** @enum {integer} */
                 duration_months: 1 | 3 | 12;
@@ -2726,7 +2879,7 @@ export interface components {
             } | null;
             /** @description مرّت مدة المراجعة والدفعة لسا معلّقة */
             overdue: boolean;
-            /** @description نفس رقم المرجع بدفعة تانية */
+            /** @description نفس رقم المرجع بدفعة تانية، بأي حالة. لعرضها: `GET /admin/payments?reference=…` */
             duplicate_reference: boolean;
             reviewed_by: {
                 id?: number;
@@ -2946,9 +3099,14 @@ export interface components {
         };
         AdminOverview: {
             merchants: {
+                /**
+                 * @description كل التجار المسجّلين. دايماً `total = registering + مجموع by_status`. بيدخل فيه المحذوفين (`DELETED`): سطرهم
+                 *     بيضل بعد مسح بياناتهم الشخصية، وبيتعدّوا بـ`by_status.DELETED`. للتجار الحاليين: `total - by_status.DELETED`.
+                 */
                 total: number;
-                /** @description سجّلوا وما اختاروا باقة لسا */
+                /** @description سجّلوا وما اختاروا باقة لسا (ما إلهم حالة)، وما بيدخلوا بـ`by_status` */
                 registering: number;
+                /** @description كل حالة بعددها، والحالات يلي ما إلها تجار بتطلع `0`. */
                 by_status: {
                     [key: string]: number;
                 };
@@ -3006,10 +3164,14 @@ export interface components {
                 name: string;
             } | null;
         };
+        /**
+         * @description كل عملية بيسجّلها سجل التدقيق. مفاتيح `before` و`after` لكل وحدة بالدليل §5.28.
+         * @enum {string}
+         */
+        AuditAction: "admin_user.created" | "admin_user.updated" | "admin_user.deactivated" | "admin_user.linked" | "admin_user.unlinked" | "admin_user.email_synced" | "admin_user.deleted" | "merchant.identity_updated" | "merchant.cover_removed" | "merchant.link_removed" | "merchant.suspended" | "merchant.reactivated" | "merchant.deletion_scheduled" | "merchant.deletion_cancelled" | "merchant.deleted" | "merchant.clerk_user_deleted" | "card.suspended" | "trial.extended" | "customer.birthdate_updated" | "customer.phone_revealed" | "customer.deleted" | "stamp.cancelled" | "payment.approved" | "payment.rejected" | "package.created" | "package.updated" | "settings.app_updated" | "settings.billing_updated" | "settings.payment_method_updated" | "waitlist.added";
         AuditLogEntry: {
             id: number;
-            /** @example merchant.suspended */
-            action: string;
+            action: components["schemas"]["AuditAction"];
             /** @description `null` للعمليات يلي عملها النظام لحالو */
             admin: {
                 id: number;
@@ -3017,6 +3179,12 @@ export interface components {
             } | null;
             subject_type: string | null;
             subject_id: number | null;
+            /**
+             * @description اسم الشي للعرض، محسوب وقت الرد: اسم المحل (`merchant`، `waitlist_entry`، والمحل صاحب الدفعة بـ`payment`)، اسم الزبون
+             *     أو رقمه المخفي (`customer`)، اسم الحساب (`admin`)، الباقة (`package`)، البطاقة (`card`، وبطاقة الطابع بـ`stamp`).
+             *     `null` للإعدادات، وللزبون المحذوف (اسمه ورقمه انمسحوا).
+             */
+            subject_label: string | null;
             before: {
                 [key: string]: unknown;
             } | null;
@@ -3099,6 +3267,20 @@ export interface components {
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description عدد المحلات بقائمة الانتظار */
+        WaitlistCount: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: {
+                        /** @example 128 */
+                        waiting_count: number;
+                    };
+                };
             };
         };
         /** @description `RATE_LIMITED` */
@@ -3362,7 +3544,7 @@ export interface components {
                         trial_days: number;
                         grace_days: number;
                         /** @description بـ`GET` بس، كل الطرق حتى الموقوفة. بتتعدّل بـ`PATCH /admin/settings/payment-methods/{method}` */
-                        payment_methods?: components["schemas"]["AdminPaymentAccount"][];
+                        payment_methods: components["schemas"]["AdminPaymentAccount"][];
                     };
                 };
             };
@@ -5648,7 +5830,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PackageInput"] & Record<string, never>;
+                "application/json": components["schemas"]["PackageCreateInput"];
             };
         };
         responses: {
@@ -5721,7 +5903,16 @@ export interface operations {
     adminListPayments: {
         parameters: {
             query?: {
+                /** @description `PENDING` افتراضياً، إلا مع `reference`: وقتها كل الحالات إذا ما انبعت `status` */
                 status?: "PENDING" | "APPROVED" | "REJECTED";
+                /** @description `1` = المعلّقة يلي مرّت مدة مراجعتها، نفس `alerts.payments_overdue` بالنظرة العامة */
+                overdue?: 0 | 1;
+                /** @description `1` = يلي رقم مرجعها انستعمل بدفعة تانية (بأي حالة)، نفس `alerts.payments_duplicate_reference` */
+                duplicate_reference?: 0 | 1;
+                /** @description كل الدفعات بهالمرجع بالزبط، بكل الحالات (إلا إذا انبعت `status`)، الأحدث أول: لمقارنة دفعة `duplicate_reference` مع الدفعة التانية */
+                reference?: string;
+                /** @description رقم التاجر (أي صيغة مقبولة)، أو جزء من اسم المحل أو إيميله أو رقم المرجع */
+                q?: string;
                 /** @description `meta.next_cursor` من الصفحة السابقة */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
@@ -5865,10 +6056,11 @@ export interface operations {
     adminListMerchants: {
         parameters: {
             query?: {
-                status?: components["schemas"]["MerchantStatus"];
+                /** @description `DELETED` = التجار يلي انمسحت بياناتهم */
+                status?: components["schemas"]["MerchantStatus"] | "DELETED";
                 governorate_id?: number;
                 business_type_id?: number;
-                /** @description الباقة يلي التاجر عليها هلق */
+                /** @description الباقة يلي حدودها بتنطبق على التاجر هلق: فترته الحالية، أو آخر فترة إله إذا كان بـ`GRACE` أو `EXPIRED`. نفس معنى `merchants_count` بالباقات */
                 package_id?: number;
                 /** @description تجربته بتخلص خلال 7 أيام */
                 trial_ending?: "week";
@@ -6078,10 +6270,113 @@ export interface operations {
             422: components["responses"]["ValidationFailed"];
         };
     };
+    adminLookups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description القوائم */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            governorates: components["schemas"]["AdminLookupItem"][];
+                            business_types: components["schemas"]["AdminLookupItem"][];
+                            packages: components["schemas"]["AdminLookupItem"][];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminListWaitlist: {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description `meta.next_cursor` من الصفحة السابقة */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description صفحة من القائمة */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WaitlistEntry"][];
+                        meta: components["schemas"]["CursorMeta"] & {
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    adminAddWaitlistEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    owner_name: string;
+                    phone: components["schemas"]["Phone"];
+                    business_name: string;
+                    /** @description من `lookups.business_types`، فعّال */
+                    business_type_id: number;
+                    /** @description من `lookups.governorates`، فعّالة */
+                    governorate_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description انضاف */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WaitlistEntry"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
     adminFindCustomer: {
         parameters: {
-            query: {
-                phone: components["schemas"]["Phone"];
+            query?: {
+                phone?: components["schemas"]["Phone"];
+                /** @description جزء من اسم الزبون (بدون `phone` بس) */
+                q?: string;
+                /** @description `meta.next_cursor` من الصفحة السابقة */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
             };
             header?: never;
             path?: never;
@@ -6097,6 +6392,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminCustomer"][];
+                        /** @description بالقائمة الكاملة بس (بدون `phone`) */
+                        meta?: components["schemas"]["CursorMeta"] & {
+                            total: number;
+                        };
                     };
                 };
             };
@@ -6491,9 +6790,9 @@ export interface operations {
     adminListAuditLogs: {
         parameters: {
             query?: {
-                action?: string;
+                action?: components["schemas"]["AuditAction"];
                 admin_user_id?: number;
-                subject_type?: "merchant" | "customer" | "payment" | "stamp" | "card" | "package" | "admin";
+                subject_type?: "merchant" | "customer" | "payment" | "stamp" | "card" | "package" | "admin" | "waitlist_entry";
                 subject_id?: number;
                 /** @description `meta.next_cursor` من الصفحة السابقة */
                 cursor?: components["parameters"]["Cursor"];
@@ -6527,6 +6826,8 @@ export interface operations {
             query?: {
                 status?: "pending" | "executed" | "cancelled";
                 subject_type?: "merchant" | "customer";
+                /** @description `1` = الطلبات يلي انطلبت آخر 7 أيام، بأي حالة. نفس عدد `alerts.deletion_requests_new` بالنظرة العامة */
+                new?: 0 | 1;
                 /** @description `meta.next_cursor` من الصفحة السابقة */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
@@ -6659,6 +6960,73 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    publicJoinWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    owner_name: string;
+                    phone: components["schemas"]["Phone"];
+                    business_name: string;
+                    /** @description من `lookups.business_types`، فعّال */
+                    business_type_id: number;
+                    /** @description من `lookups.governorates`، فعّالة */
+                    governorate_id: number;
+                } & {
+                    /** @description honeypot، لازم يضل فاضي ومخفي */
+                    website?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["WaitlistCount"];
+            201: components["responses"]["WaitlistCount"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    publicLookups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description القوائم */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            governorates: components["schemas"]["Lookup"][];
+                            business_types: components["schemas"]["Lookup"][];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    publicWaitlistCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["WaitlistCount"];
         };
     };
     publicRequestDeletionOtp: {

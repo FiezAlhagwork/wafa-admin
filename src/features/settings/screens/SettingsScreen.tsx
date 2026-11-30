@@ -60,8 +60,7 @@ export function SettingsScreen() {
   const editingMethod = editing?.startsWith("method:") ? (editing.slice("method:".length) as PaymentMethod) : null;
   const methodsCard = billing.data && (
     <PaymentMethodsCard
-      // Optional in the contract for now (Notion A11): no list means no methods
-      methods={billing.data.payment_methods ?? []}
+      methods={billing.data.payment_methods}
       editing={editingMethod}
       locked={editing !== null && editingMethod === null}
       onEdit={(method) => setEditing(`method:${method}`)}
