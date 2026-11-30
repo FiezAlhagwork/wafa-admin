@@ -124,8 +124,8 @@
     }
   }
 
-  /* Website: the active segment of a slideshow filling up while its slide stays: its 1.5s entrance + 2s still. */
-  --animate-progress: progress 3.5s linear both;
+  /* Website: the active segment of a slideshow filling up while its slide stays (10s). */
+  --animate-progress: progress 10s linear both;
 
   @keyframes progress {
     from {
@@ -135,24 +135,6 @@
       width: 100%;
     }
   }
-
-  /* Website: a small card popping out with a bounce. */
-  --animate-pop: pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-
-  @keyframes pop {
-    0% {
-      opacity: 0;
-      scale: 0.4;
-    }
-    60% {
-      opacity: 1;
-      scale: 1.08;
-    }
-    100% {
-      scale: 1;
-    }
-  }
-
 }
 
 @layer base {
@@ -225,8 +207,7 @@
   }
 
   .animate-rise,
-  .animate-peek,
-  .animate-pop {
+  .animate-peek {
     animation: none;
   }
 

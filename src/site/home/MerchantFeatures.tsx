@@ -1,23 +1,14 @@
 "use client";
 
 import {
-  BellRinging,
   CaretRight,
   Cake,
-  Cards,
   ChartLineUp,
-  CheckCircle,
-  Coffee,
-  Gift,
   Check,
-  MapPin,
   Megaphone,
   Palette,
   QrCode,
-  Star,
   Storefront,
-  Timer,
-  Users,
   type Icon,
 } from "@phosphor-icons/react";
 import Image, { type StaticImageData } from "next/image";
@@ -32,8 +23,7 @@ import merchantCard from "./screens/merchant-card.webp";
 import merchantScan from "./screens/merchant-scan.webp";
 import merchantStats from "./screens/merchant-stats.webp";
 
-type Chip = { label: string; value: string };
-type Item = { title: string; text: string; points?: string[]; chips?: Chip[] };
+type Item = { title: string; text: string; points?: string[] };
 
 /** One icon per item, in the same order as home.features.merchants.items. */
 const icons: Icon[] = [Palette, QrCode, Megaphone, Cake, ChartLineUp, Storefront];
@@ -50,89 +40,6 @@ const screens: { front: StaticImageData; back?: StaticImageData }[] = [
   { front: merchantStats },
   { front: directory },
 ];
-
-/** The icons of the two cards that pop out of each screen, in the same order as the items. */
-const chipIcons: [Icon, Icon][] = [
-  [Coffee, Gift],
-  [CheckCircle, Timer],
-  [BellRinging, Users],
-  [Cake, Gift],
-  [Star, Users],
-  [MapPin, Cards],
-];
-
-/**
- * A number that counts up from 0 when it appears ("+18" counts too). Anything else, or reduced motion, shows as is.
- * It writes to the DOM directly, so the server and the first render already show the final value.
- */
-function CountUp({ value, delay = 0 }: { value: string; delay?: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    const node = ref.current;
-    const match = /^(\+?)(\d+)$/.exec(value);
-    if (!node || !match || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const sign = match[1] ?? "";
-    const target = Number(match[2]);
-    const start = performance.now() + delay;
-    let frame = requestAnimationFrame(function step(now) {
-      const progress = Math.min(Math.max((now - start) / 900, 0), 1);
-      const eased = 1 - (1 - progress) ** 3;
-      node.textContent = `${sign}${Math.round(target * eased)}`;
-      if (progress < 1) frame = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [value, delay]);
-
-  return (
-    <span ref={ref} dir={/^\+?\d+$/.test(value) ? "ltr" : undefined}>
-      {value}
-    </span>
-  );
-}
-
-/** A small card popping out of the phone with the key detail of its screen. */
-function PopChip({
-  chip,
-  icon: ChipIcon,
-  accent,
-  delay,
-  className,
-}: {
-  chip: Chip;
-  icon: Icon;
-  accent?: boolean;
-  delay: number;
-  className?: string;
-}) {
-  return (
-    <span style={{ animationDelay: `${delay}ms` }} className={cn("absolute z-20 origin-center animate-pop", className)}>
-      <span
-        className={cn(
-          "flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 whitespace-nowrap text-ink shadow-2xl",
-          accent ? "bg-amber" : "bg-neutral-0",
-        )}
-      >
-        <span
-          className={cn("grid size-9 shrink-0 place-items-center rounded-xl", accent ? "bg-neutral-0" : "bg-amber-soft")}
-        >
-          <ChipIcon weight="fill" className="size-5 text-brand" />
-        </span>
-        <span className="block text-start">
-          <span className={cn("block text-xs", accent ? "text-ink" : "text-fg-muted")}>{chip.label}</span>
-          <span
-            className={cn(
-              "block leading-tight",
-              /^\+?\d+$/.test(chip.value) ? "text-xl font-black" : "text-base font-bold",
-            )}
-          >
-            <CountUp value={chip.value} delay={delay} />
-          </span>
-        </span>
-      </span>
-    </span>
-  );
-}
 
 /**
  * A phone cut off at the bottom, so it sits on the panel's bottom edge: a thin glossy frame, the front camera
@@ -203,7 +110,7 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       data-reveal="end"
       style={{ "--reveal-delay": "200ms" } as CSSProperties}
       className={cn(
-        "relative isolate grid gap-8 overflow-hidden rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:grid-cols-[1fr_auto] sm:px-9 sm:pt-11 lg:gap-16 lg:px-16 lg:pt-14",
+        "relative isolate grid gap-8 overflow-hidden rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:grid-cols-[auto_1fr] sm:px-9 sm:pt-11 lg:gap-16 lg:px-16 lg:pt-14",
         // Faint dots, like the grid on a sheet of stamps.
         "bg-[radial-gradient(color-mix(in_oklab,var(--color-neutral-0)_9%,transparent)_1.6px,transparent_1.7px)] bg-size-[22px_22px]",
       )}
@@ -212,7 +119,7 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       <span
         key={`number-${selected}`}
         aria-hidden
-        className="pointer-events-none absolute start-5 -bottom-8 -z-10 animate-enter text-[11rem] leading-none font-black text-neutral-0/6 select-none"
+        className="pointer-events-none absolute end-5 -bottom-8 -z-10 animate-enter text-[11rem] leading-none font-black text-neutral-0/6 select-none"
       >
         {String(selected + 1).padStart(2, "0")}
       </span>
@@ -297,7 +204,12 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
         </div>
       </div>
 
-      <div key={`screen-${selected}`} aria-hidden className="relative isolate mx-auto flex items-end self-end">
+      {/* The phone sits on the start side (the right in Arabic), and under the text on small screens. */}
+      <div
+        key={`screen-${selected}`}
+        aria-hidden
+        className="relative isolate mx-auto flex items-end self-end sm:order-first"
+      >
         {screen?.back && (
           <Phone
             src={screen.back}
@@ -309,23 +221,6 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
           <Phone
             src={screen.front}
             className={cn("relative w-56 origin-bottom animate-rise sm:w-62 lg:w-68", screen.back && "ms-20")}
-          />
-        )}
-        {current.chips?.[0] && (
-          <PopChip
-            chip={current.chips[0]}
-            icon={chipIcons[selected]?.[0] ?? Star}
-            delay={650}
-            className="-start-4 top-24 rotate-3 sm:-start-8"
-          />
-        )}
-        {current.chips?.[1] && (
-          <PopChip
-            chip={current.chips[1]}
-            icon={chipIcons[selected]?.[1] ?? Star}
-            accent
-            delay={850}
-            className="-end-2 bottom-16 -rotate-4 sm:-end-4"
           />
         )}
       </div>
