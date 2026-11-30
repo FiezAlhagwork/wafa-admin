@@ -14,7 +14,7 @@ import { AuditEntryDialog } from "../components/AuditEntryDialog";
 import { AuditLogCards, AuditLogCardsSkeleton, AuditLogTable, AuditLogTableSkeleton } from "../components/AuditLogList";
 import { filtersToSearch, hasFilters, noFilters, parseFilters, type AuditFilters } from "../filters";
 import { useAuditLogs } from "../hooks";
-import { actionLabel, actionOptions, subjectChips, subjectName } from "../labels";
+import { actionOptions, subjectChips, subjectName } from "../labels";
 
 type AuditLogScreenProps = {
   /** Opens a merchant or customer page. By default the route; the dev preview passes its own. */
@@ -102,15 +102,16 @@ export function AuditLogScreen({ onOpenSubject }: AuditLogScreenProps) {
             <Select
               value={filters.action}
               options={actionOptions}
-              // A code from a link that the list lacks: shown as is, so the filter is visible
-              placeholder={filters.action ? actionLabel(filters.action) : undefined}
               onValueChange={(action) => change({ ...filters, action })}
             />
           </Field>
           <AdminFilter value={filters.adminId} onChange={(adminId) => change({ ...filters, adminId })} />
           {filters.subjectType && filters.subjectId !== null && (
             <span className="inline-flex h-10.5 items-center gap-1 rounded-full border border-brand bg-brand-soft ps-4 pe-1.5 text-sm font-medium text-brand">
-              سجل {subjectName({ subject_type: filters.subjectType, subject_id: filters.subjectId })}
+              {/* The link carries only the number: the first entry gives the name, once it is here */}
+              سجل{" "}
+              {entries[0]?.subject_label ??
+                subjectName({ subject_type: filters.subjectType, subject_id: filters.subjectId, subject_label: null })}
               <button
                 type="button"
                 aria-label="إزالة فلتر السجل"

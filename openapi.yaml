@@ -43,6 +43,7 @@ tags:
   - name: الإدارة — القوائم
   - name: الإدارة — سجل التدقيق
   - name: الإدارة — طلبات الحذف
+  - name: الإدارة — قائمة الانتظار
   - name: الإدارة — النظرة العامة والمالية
   - name: الموقع
   - name: صفحة حذف الحساب
@@ -1865,11 +1866,7 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              allOf:
-                - $ref: '#/components/schemas/PackageInput'
-                - type: object
-                  required: [name, cards_limit, weekly_campaigns_limit, prices]
+            schema: { $ref: '#/components/schemas/PackageCreateInput' }
       responses:
         '201': { $ref: '#/components/responses/AdminPackageData' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -1940,10 +1937,34 @@ paths:
       summary: طابور المراجعة
       description: |
         `PENDING` (الافتراضي) الأقدم أول، والباقي الأحدث أول. الصلاحية `review-payments` (مراجع المدفوعات بس).
-        الصورة مو الدليل: طابق وصول المبلغ مع الحساب قبل القبول.
+        الصورة مو الدليل: طابق وصول المبلغ مع الحساب قبل القبول. كل الفلاتر بتشتغل مع بعض.
       security: [{ clerkSession: [] }]
       parameters:
-        - { name: status, in: query, required: false, schema: { type: string, enum: [PENDING, APPROVED, REJECTED], default: PENDING } }
+        - name: status
+          in: query
+          required: false
+          description: '`PENDING` افتراضياً، إلا مع `reference`: وقتها كل الحالات إذا ما انبعت `status`'
+          schema: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+        - name: overdue
+          in: query
+          required: false
+          description: '`1` = المعلّقة يلي مرّت مدة مراجعتها، نفس `alerts.payments_overdue` بالنظرة العامة'
+          schema: { type: integer, enum: [0, 1] }
+        - name: duplicate_reference
+          in: query
+          required: false
+          description: '`1` = يلي رقم مرجعها انستعمل بدفعة تانية (بأي حالة)، نفس `alerts.payments_duplicate_reference`'
+          schema: { type: integer, enum: [0, 1] }
+        - name: reference
+          in: query
+          required: false
+          description: 'كل الدفعات بهالمرجع بالزبط، بكل الحالات (إلا إذا انبعت `status`)، الأحدث أول: لمقارنة دفعة `duplicate_reference` مع الدفعة التانية'
+          schema: { type: string, maxLength: 100 }
+        - name: q
+          in: query
+          required: false
+          description: رقم التاجر (أي صيغة مقبولة)، أو جزء من اسم المحل أو إيميله أو رقم المرجع
+          schema: { type: string, minLength: 2, maxLength: 100 }
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -2069,10 +2090,15 @@ paths:
       description: 'الأحدث تسجيلاً أول، والتاجر يلي لسا عم يسجّل معهم (`status: null`). الصلاحية `view-merchants-and-customers`.'
       security: [{ clerkSession: [] }]
       parameters:
-        - { name: status, in: query, required: false, schema: { $ref: '#/components/schemas/MerchantStatus' } }
+        - name: status
+          in: query
+          required: false
+          description: '`DELETED` = التجار يلي انمسحت بياناتهم'
+          schema:
+            oneOf: [{ $ref: '#/components/schemas/MerchantStatus' }, { type: string, enum: [DELETED] }]
         - { name: governorate_id, in: query, required: false, schema: { type: integer } }
         - { name: business_type_id, in: query, required: false, schema: { type: integer } }
-        - { name: package_id, in: query, required: false, description: الباقة يلي التاجر عليها هلق, schema: { type: integer } }
+        - { name: package_id, in: query, required: false, description: 'الباقة يلي حدودها بتنطبق على التاجر هلق: فترته الحالية، أو آخر فترة إله إذا كان بـ`GRACE` أو `EXPIRED`. نفس معنى `merchants_count` بالباقات', schema: { type: integer } }
         - { name: trial_ending, in: query, required: false, description: تجربته بتخلص خلال 7 أيام, schema: { type: string, enum: [week] } }
         - { name: q, in: query, required: false, description: جزء من اسم النشاط أو البريد، أو رقم الهاتف كامل, schema: { type: string, minLength: 2, maxLength: 100 } }
         - { name: registration_step, in: query, required: false, schema: { type: string, enum: [package, pin, done] } }
@@ -2275,15 +2301,122 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /admin/lookups:
+    get:
+      tags: [الإدارة — التجار]
+      operationId: adminLookups
+      summary: قوائم فلاتر التجار وتعديل النوع
+      description: |
+        المحافظات وأنواع النشاط والباقات، بترتيب الإدارة، **مع غير الفعّالة**: تجار قدام لسا عليهم، والفلتر لازم يلاقيهم.
+        `is_active` بيحدد شو بينعرض بقائمة تعديل النوع (`PATCH /admin/merchants/{id}` بيقبل الفعّال بس). الصلاحية
+        `view-merchants-and-customers`، فالمدير والدعم بيشوفوها. إدارة القوائم بتضل بصلاحياتها (`manage-lookups`،
+        `manage-packages`).
+      security: [{ clerkSession: [] }]
+      responses:
+        '200':
+          description: القوائم
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [governorates, business_types, packages]
+                    properties:
+                      governorates: { type: array, items: { $ref: '#/components/schemas/AdminLookupItem' } }
+                      business_types: { type: array, items: { $ref: '#/components/schemas/AdminLookupItem' } }
+                      packages: { type: array, items: { $ref: '#/components/schemas/AdminLookupItem' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/waitlist:
+    get:
+      tags: [الإدارة — قائمة الانتظار]
+      operationId: adminListWaitlist
+      summary: قائمة الانتظار
+      description: |
+        الأحدث أول. `q` رقم (أي صيغة مقبولة) أو جزء من اسم صاحب المحل أو اسم المحل. `meta.total` عدد القائمة كلها.
+        `added_by` مين ضاف المحل من اللوحة، و`null` لتسجيلات الموقع. الصلاحية `view-merchants-and-customers`.
+      security: [{ clerkSession: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string, minLength: 2, maxLength: 100 } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: صفحة من القائمة
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/WaitlistEntry' }
+                  meta:
+                    allOf:
+                      - $ref: '#/components/schemas/CursorMeta'
+                      - type: object
+                        required: [total]
+                        properties:
+                          total: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [الإدارة — قائمة الانتظار]
+      operationId: adminAddWaitlistEntry
+      summary: إضافة محل لقائمة الانتظار
+      description: |
+        بعد اتصال أو زيارة. `source = dashboard` و`added_by` = الأدمن، وبينسجّل بسجل التدقيق (`waitlist.added`).
+        رقم موجود بالقائمة بيرجع `422` (`phone: taken`).
+      security: [{ clerkSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - type: object
+                  required: [owner_name, phone, business_name, business_type_id, governorate_id]
+                  properties:
+                    owner_name: { type: string, minLength: 2, maxLength: 80 }
+                    phone: { $ref: '#/components/schemas/Phone' }
+                    business_name: { type: string, minLength: 2, maxLength: 80 }
+                    business_type_id: { type: integer, description: من `lookups.business_types`، فعّال }
+                    governorate_id: { type: integer, description: من `lookups.governorates`، فعّالة }
+      responses:
+        '201':
+          description: انضاف
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/WaitlistEntry' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
   /admin/customers:
     get:
       tags: [الإدارة — الزبائن]
       operationId: adminFindCustomer
-      summary: البحث عن زبون بالرقم كامل
-      description: ما في تصفّح. بيرجّع زبون واحد أو قائمة فاضية، والرقم مخفي. الصلاحية `view-merchants-and-customers`.
+      summary: البحث عن زبون بالرقم، أو قائمة كل الزبائن للمدير العام
+      description: |
+        **مع `phone`:** الزبون صاحب الرقم الكامل، أو قائمة فاضية. الصلاحية `view-merchants-and-customers` (كل يلي بيشوفوا
+        الزبائن). **بدون `phone`:** كل الزبائن، الأحدث أول، بالمؤشر، مع `meta.total`، وبحث بالاسم بـ`q`. هاد للصلاحية
+        `browse-customers` بس (المدير العام)، والباقي بياخدوا `403`. الرقم دايماً مخفي، وكشفه بـ`reveal-phone`.
       security: [{ clerkSession: [] }]
       parameters:
-        - { name: phone, in: query, required: true, schema: { $ref: '#/components/schemas/Phone' } }
+        - { name: phone, in: query, required: false, schema: { $ref: '#/components/schemas/Phone' } }
+        - { name: q, in: query, required: false, description: جزء من اسم الزبون (بدون `phone` بس), schema: { type: string, minLength: 2, maxLength: 100 } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: النتيجة
@@ -2295,8 +2428,15 @@ paths:
                 properties:
                   data:
                     type: array
-                    maxItems: 1
                     items: { $ref: '#/components/schemas/AdminCustomer' }
+                  meta:
+                    description: بالقائمة الكاملة بس (بدون `phone`)
+                    allOf:
+                      - $ref: '#/components/schemas/CursorMeta'
+                      - type: object
+                        required: [total]
+                        properties:
+                          total: { type: integer }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
@@ -2652,9 +2792,9 @@ paths:
       description: الأحدث أول. الصلاحية `view-audit-log` (Super Admin). `subject_id` بدون `subject_type` بيرجع `422`.
       security: [{ clerkSession: [] }]
       parameters:
-        - { name: action, in: query, required: false, schema: { type: string, maxLength: 64, example: merchant.suspended } }
+        - { name: action, in: query, required: false, schema: { $ref: '#/components/schemas/AuditAction' } }
         - { name: admin_user_id, in: query, required: false, schema: { type: integer } }
-        - { name: subject_type, in: query, required: false, schema: { type: string, enum: [merchant, customer, payment, stamp, card, package, admin] } }
+        - { name: subject_type, in: query, required: false, schema: { type: string, enum: [merchant, customer, payment, stamp, card, package, admin, waitlist_entry] } }
         - { name: subject_id, in: query, required: false, schema: { type: integer } }
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -2685,6 +2825,11 @@ paths:
       parameters:
         - { name: status, in: query, required: false, schema: { type: string, enum: [pending, executed, cancelled] } }
         - { name: subject_type, in: query, required: false, schema: { type: string, enum: [merchant, customer] } }
+        - name: new
+          in: query
+          required: false
+          description: '`1` = الطلبات يلي انطلبت آخر 7 أيام، بأي حالة. نفس عدد `alerts.deletion_requests_new` بالنظرة العامة'
+          schema: { type: integer, enum: [0, 1] }
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -2802,6 +2947,72 @@ paths:
                       packages:
                         type: array
                         items: { $ref: '#/components/schemas/PackageWithPrices' }
+
+  /public/waitlist:
+    post:
+      tags: [الموقع]
+      operationId: publicJoinWaitlist
+      summary: التسجيل بقائمة الانتظار من الموقع
+      description: |
+        فورم الموقع قبل الإطلاق: المحل وطريقة التواصل مع صاحبه. **رقم وحد = تسجيل وحد**: الرقم الموجود بيرجع `200`
+        بنفس الرد وما بيتغيّر شي (`0933…` و`+963933…` نفس الرقم). حقل `website` مخفي عن الناس (honeypot): إذا انعبّى
+        الرد نجاح وما بينحفظ شي. 10 محاولات بالساعة لكل IP. الرد فيه عدد المنتظرين، لعرضه بعد التسجيل.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - type: object
+                  required: [owner_name, phone, business_name, business_type_id, governorate_id]
+                  properties:
+                    owner_name: { type: string, minLength: 2, maxLength: 80 }
+                    phone: { $ref: '#/components/schemas/Phone' }
+                    business_name: { type: string, minLength: 2, maxLength: 80 }
+                    business_type_id: { type: integer, description: من `lookups.business_types`، فعّال }
+                    governorate_id: { type: integer, description: من `lookups.governorates`، فعّالة }
+                - type: object
+                  properties:
+                    website: { type: [string, 'null'], description: honeypot، لازم يضل فاضي ومخفي }
+      responses:
+        '201': { $ref: '#/components/responses/WaitlistCount' }
+        '200': { $ref: '#/components/responses/WaitlistCount' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /public/lookups:
+    get:
+      tags: [الموقع]
+      operationId: publicLookups
+      summary: المحافظات وأنواع الأنشطة لفورم قائمة الانتظار
+      description: 'الفعّالة بس، بترتيب الإدارة. نفس قوائم `merchant/lookups` بدون تسجيل دخول. الرد فيه `Cache-Control: public, max-age=300`.'
+      security: []
+      responses:
+        '200':
+          description: القوائم
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [governorates, business_types]
+                    properties:
+                      governorates: { type: array, items: { $ref: '#/components/schemas/Lookup' } }
+                      business_types: { type: array, items: { $ref: '#/components/schemas/Lookup' } }
+
+  /public/waitlist/count:
+    get:
+      tags: [الموقع]
+      operationId: publicWaitlistCount
+      summary: كم محل ناطر الإطلاق
+      description: 'العدد الحقيقي (الموقع + يلي انضافوا من لوحة الإدارة). الرد فيه `Cache-Control: public, max-age=60`.'
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/WaitlistCount' }
 
   /public/account-deletion/otp:
     post:
@@ -3009,6 +3220,19 @@ components:
                   business_name: [min]
                   business_type_id: [required]
                   phone: [format]
+    WaitlistCount:
+      description: عدد المحلات بقائمة الانتظار
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [waiting_count]
+                properties:
+                  waiting_count: { type: integer, example: 128 }
     RateLimited:
       description: '`RATE_LIMITED`'
       headers:
@@ -3157,7 +3381,7 @@ components:
             properties:
               data:
                 type: object
-                required: [exchange_rate_syp, payment_review_sla_hours, trial_days, grace_days]
+                required: [exchange_rate_syp, payment_review_sla_hours, trial_days, grace_days, payment_methods]
                 properties:
                   exchange_rate_syp: { $ref: '#/components/schemas/Money' }
                   payment_review_sla_hours: { type: integer }
@@ -3327,6 +3551,7 @@ components:
         - edit-customer-birthdate
         - view-merchants-and-customers
         - reveal-customer-phone
+        - browse-customers
 
     ErrorCode:
       type: string
@@ -3855,6 +4080,33 @@ components:
         message: { type: string }
         gift: { type: [string, 'null'] }
 
+    AdminLookupItem:
+      type: object
+      required: [id, name, is_active]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        is_active: { type: boolean }
+    WaitlistEntry:
+      type: object
+      required: [id, owner_name, phone, business_name, business_type, governorate, source, added_by, created_at]
+      properties:
+        id: { type: integer }
+        owner_name: { type: string }
+        phone: { $ref: '#/components/schemas/Phone' }
+        business_name: { type: string }
+        business_type: { $ref: '#/components/schemas/Lookup' }
+        governorate: { $ref: '#/components/schemas/Lookup' }
+        source: { type: string, enum: [website, dashboard] }
+        added_by:
+          oneOf:
+            - type: object
+              required: [id, name]
+              properties:
+                id: { type: integer }
+                name: { type: string }
+            - { type: 'null' }
+        created_at: { $ref: '#/components/schemas/DateTime' }
     CursorMeta:
       type: object
       required: [next_cursor]
@@ -3992,6 +4244,28 @@ components:
     PaymentRejectionReason:
       type: string
       enum: [transfer_not_received, amount_short, unclear_image, invalid_proof]
+    PackageCreateInput:
+      type: object
+      required: [name, cards_limit, weekly_campaigns_limit, prices]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        cards_limit: { type: integer, minimum: 1, maximum: 20 }
+        weekly_campaigns_limit: { type: integer, minimum: 0, maximum: 20 }
+        is_active: { type: boolean, default: true }
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: إذا ما انبعت، الباقة بتنحط آخر القائمة (أكبر `sort_order` موجود + 1)
+        prices:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [duration_months, price_usd]
+            properties:
+              duration_months: { type: integer, enum: [1, 3, 12] }
+              price_usd: { type: number, minimum: 0.01, maximum: 99999 }
     PackageInput:
       type: object
       properties:
@@ -4011,7 +4285,7 @@ components:
               price_usd: { type: [number, 'null'], minimum: 0.01, maximum: 99999, description: '`null` بالتعديل بيشيل المدة' }
     AdminPackage:
       type: object
-      required: [id, name, cards_limit, weekly_campaigns_limit, is_active, sort_order, prices]
+      required: [id, name, cards_limit, weekly_campaigns_limit, is_active, sort_order, merchants_count, prices]
       properties:
         id: { type: integer }
         name: { type: string }
@@ -4019,6 +4293,12 @@ components:
         weekly_campaigns_limit: { type: integer }
         is_active: { type: boolean }
         sort_order: { type: integer }
+        merchants_count:
+          type: integer
+          description: |
+            التجار يلي حدود الباقة بتنطبق عليهم هلق، يعني يلي رح يتأثروا فوراً بأي تغيير بالحدود: فترتهم الحالية عليها، أو
+            آخر فترة إلهم إذا كانوا بـ`GRACE` أو `EXPIRED`. نفس معنى فلتر `package_id` بـ`GET /admin/merchants`. المحذوفين
+            (`DELETED`) ما بينعدّوا.
         prices:
           type: array
           items:
@@ -4041,7 +4321,7 @@ components:
                 email: { type: [string, 'null'] }
                 status: { $ref: '#/components/schemas/MerchantStatus' }
             overdue: { type: boolean, description: مرّت مدة المراجعة والدفعة لسا معلّقة }
-            duplicate_reference: { type: boolean, description: نفس رقم المرجع بدفعة تانية }
+            duplicate_reference: { type: boolean, description: 'نفس رقم المرجع بدفعة تانية، بأي حالة. لعرضها: `GET /admin/payments?reference=…`' }
             reviewed_by:
               type: [object, 'null']
               properties:
@@ -4316,10 +4596,15 @@ components:
           type: object
           required: [total, registering, by_status]
           properties:
-            total: { type: integer }
-            registering: { type: integer, description: سجّلوا وما اختاروا باقة لسا }
+            total:
+              type: integer
+              description: |
+                كل التجار المسجّلين. دايماً `total = registering + مجموع by_status`. بيدخل فيه المحذوفين (`DELETED`): سطرهم
+                بيضل بعد مسح بياناتهم الشخصية، وبيتعدّوا بـ`by_status.DELETED`. للتجار الحاليين: `total - by_status.DELETED`.
+            registering: { type: integer, description: 'سجّلوا وما اختاروا باقة لسا (ما إلهم حالة)، وما بيدخلوا بـ`by_status`' }
             by_status:
               type: object
+              description: كل حالة بعددها، والحالات يلي ما إلها تجار بتطلع `0`.
               required: [TRIAL, ACTIVE, GRACE, EXPIRED, SUSPENDED, PENDING_DELETION, DELETED]
               additionalProperties: { type: integer }
         trials_ending_this_week:
@@ -4385,12 +4670,16 @@ components:
                 id: { type: integer }
                 name: { type: string }
             - type: 'null'
+    AuditAction:
+      type: string
+      description: كل عملية بيسجّلها سجل التدقيق. مفاتيح `before` و`after` لكل وحدة بالدليل §5.28.
+      enum: [admin_user.created, admin_user.updated, admin_user.deactivated, admin_user.linked, admin_user.unlinked, admin_user.email_synced, admin_user.deleted, merchant.identity_updated, merchant.cover_removed, merchant.link_removed, merchant.suspended, merchant.reactivated, merchant.deletion_scheduled, merchant.deletion_cancelled, merchant.deleted, merchant.clerk_user_deleted, card.suspended, trial.extended, customer.birthdate_updated, customer.phone_revealed, customer.deleted, stamp.cancelled, payment.approved, payment.rejected, package.created, package.updated, settings.app_updated, settings.billing_updated, settings.payment_method_updated, waitlist.added]
     AuditLogEntry:
       type: object
-      required: [id, action, admin, subject_type, subject_id, before, after, ip_address, created_at]
+      required: [id, action, admin, subject_type, subject_id, subject_label, before, after, ip_address, created_at]
       properties:
         id: { type: integer }
-        action: { type: string, example: merchant.suspended }
+        action: { $ref: '#/components/schemas/AuditAction' }
         admin:
           description: '`null` للعمليات يلي عملها النظام لحالو'
           oneOf:
@@ -4402,6 +4691,12 @@ components:
             - type: 'null'
         subject_type: { type: [string, 'null'] }
         subject_id: { type: [integer, 'null'] }
+        subject_label:
+          type: [string, 'null']
+          description: |
+            اسم الشي للعرض، محسوب وقت الرد: اسم المحل (`merchant`، `waitlist_entry`، والمحل صاحب الدفعة بـ`payment`)، اسم الزبون
+            أو رقمه المخفي (`customer`)، اسم الحساب (`admin`)، الباقة (`package`)، البطاقة (`card`، وبطاقة الطابع بـ`stamp`).
+            `null` للإعدادات، وللزبون المحذوف (اسمه ورقمه انمسحوا).
         before: { type: [object, 'null'], additionalProperties: true }
         after: { type: [object, 'null'], additionalProperties: true }
         ip_address: { type: [string, 'null'] }

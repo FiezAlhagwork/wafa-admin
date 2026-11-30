@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CaretLeft, MagnifyingGlass, UserCircle } from "@phosphor-icons/react";
+import { ArrowRight, CaretLeft, MagnifyingGlass, UserCircle } from "@phosphor-icons/react";
 import { useForm } from "react-hook-form";
 import { Avatar, Button, Card, EmptyState, ErrorState, Field, Input, Latin, Skeleton } from "@/components/ui";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { getErrorMessage } from "@/lib/api/errors";
 import type { AdminCustomer } from "@/lib/api/types";
+import { usePermission } from "@/lib/auth/can";
 import { formatDate } from "@/lib/format";
+import { AllCustomers } from "../components/AllCustomers";
 import { customerName, RegisteredBadge } from "../components/CustomerParts";
 import { useCustomerSearch } from "../hooks";
 import { phoneSearchSchema, type PhoneSearchInput, type PhoneSearchValues } from "../schemas";
@@ -48,11 +50,13 @@ type CustomersScreenProps = {
 };
 
 /**
- * There is no list of customers: one is found by their full phone number. The number stays in this screen's state
- * (and the query cache) only, never in the URL, so it is not kept in the browser history or in shared links.
+ * A customer is found by their full phone number. The number stays in this screen's state (and the query cache) only,
+ * never in the URL, so it is not kept in the browser history or in shared links. With `browse-customers` (the super
+ * admin), every customer is listed under the search too, with a search by name.
  */
 export function CustomersScreen({ onOpen }: CustomersScreenProps) {
   const router = useRouter();
+  const canBrowse = usePermission("browse-customers");
   const [phone, setPhone] = useState<string | null>(null);
   const search = useCustomerSearch(phone);
 
@@ -68,8 +72,16 @@ export function CustomersScreen({ onOpen }: CustomersScreenProps) {
 
   const open = (id: number) => (onOpen ? onOpen(id) : router.push(`/admin/customers/${id}`));
 
+  // Back from a phone result to the full list
+  const backToList = () => {
+    setPhone(null);
+    form.reset({ phone: "" });
+  };
+
   let result;
-  if (phone === null) {
+  if (phone === null && canBrowse) {
+    result = <AllCustomers onOpen={(customer) => open(customer.id)} />;
+  } else if (phone === null) {
     result = (
       <Card>
         <EmptyState
@@ -114,9 +126,29 @@ export function CustomersScreen({ onOpen }: CustomersScreenProps) {
     result = <CustomerResult customer={customer} onOpen={() => open(customer.id)} />;
   }
 
+  if (phone !== null && canBrowse) {
+    result = (
+      <div className="flex flex-col gap-3">
+        <div>
+          <Button variant="ghost" size="sm" icon={<ArrowRight className="size-4 rtl:-scale-x-100" />} onClick={backToList}>
+            رجوع إلى كل الزبائن
+          </Button>
+        </div>
+        {result}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="الزبائن" description="ابحث عن زبون برقم هاتفه لتفتح صفحته ودوراته." />
+      <PageHeader
+        title="الزبائن"
+        description={
+          canBrowse
+            ? "ابحث برقم الهاتف كاملاً، أو تصفّح كل الزبائن وابحث بالاسم."
+            : "ابحث عن زبون برقم هاتفه لتفتح صفحته ودوراته."
+        }
+      />
 
       <Card className="p-5">
         <form onSubmit={submit} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">

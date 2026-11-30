@@ -1,33 +1,52 @@
 import type { BadgeTone, Status } from "@/components/ui";
 import { statusLabel } from "@/components/ui";
-import type { AuditLogEntry, AuditSubjectType } from "@/lib/api/types";
+import type { AuditAction, AuditLogEntry, AuditSubjectType } from "@/lib/api/types";
 import { methodLabels } from "@/features/payments/labels";
 import { roleLabels } from "@/lib/auth/roles";
 import { formatDateTime, formatDay } from "@/lib/format";
 import type { SubjectFilter } from "./filters";
 
 /**
- * The actions the backend guide names. It gives no complete list (Notion A12): an action missing here is shown by its
- * code, never hidden, and the filter offers only these.
+ * Every action the audit log records (`AuditAction` in openapi.yaml), grouped by what it touches: the filter lists
+ * them in this order. Typed against the enum, so a new action fails the type check until it gets its name here.
  */
-export const actions: Record<string, { label: string; tone: BadgeTone }> = {
+export const actions: Record<AuditAction, { label: string; tone: BadgeTone }> = {
   "payment.approved": { label: "قبول دفعة", tone: "success" },
-  "trial.extended": { label: "تمديد التجربة", tone: "info" },
-  "merchant.suspended": { label: "إيقاف تاجر", tone: "danger" },
+  "payment.rejected": { label: "رفض دفعة", tone: "danger" },
   "merchant.identity_updated": { label: "تعديل بيانات النشاط", tone: "neutral" },
+  "merchant.cover_removed": { label: "إزالة صورة الغلاف", tone: "warning" },
+  "merchant.link_removed": { label: "إزالة رابط", tone: "warning" },
+  "merchant.suspended": { label: "إيقاف تاجر", tone: "danger" },
+  "merchant.reactivated": { label: "إعادة تفعيل تاجر", tone: "success" },
+  "trial.extended": { label: "تمديد التجربة", tone: "info" },
+  "card.suspended": { label: "إيقاف بطاقة", tone: "warning" },
   "merchant.deletion_scheduled": { label: "جدولة حذف تاجر", tone: "danger" },
   "merchant.deletion_cancelled": { label: "إلغاء حذف تاجر", tone: "neutral" },
   "merchant.deleted": { label: "حذف تاجر", tone: "danger" },
-  "stamp.cancelled": { label: "إلغاء طابع", tone: "warning" },
-  "customer.phone_revealed": { label: "كشف رقم زبون", tone: "warning" },
+  "merchant.clerk_user_deleted": { label: "حذف حساب دخول التاجر", tone: "danger" },
   "customer.birthdate_updated": { label: "تعديل تاريخ الميلاد", tone: "neutral" },
+  "customer.phone_revealed": { label: "كشف رقم زبون", tone: "warning" },
   "customer.deleted": { label: "حذف زبون", tone: "danger" },
+  "stamp.cancelled": { label: "إلغاء طابع", tone: "warning" },
+  "package.created": { label: "إنشاء باقة", tone: "success" },
+  "package.updated": { label: "تعديل باقة", tone: "neutral" },
   "settings.app_updated": { label: "تعديل إعدادات التطبيق", tone: "neutral" },
+  "settings.billing_updated": { label: "تعديل إعدادات الفوترة", tone: "neutral" },
+  "settings.payment_method_updated": { label: "تعديل طريقة دفع", tone: "neutral" },
+  "admin_user.created": { label: "إنشاء حساب إدارة", tone: "success" },
+  "admin_user.updated": { label: "تعديل حساب إدارة", tone: "neutral" },
+  "admin_user.deactivated": { label: "تعطيل حساب إدارة", tone: "danger" },
+  "admin_user.linked": { label: "ربط حساب إدارة", tone: "info" },
+  "admin_user.unlinked": { label: "فك ربط حساب إدارة", tone: "warning" },
+  "admin_user.email_synced": { label: "مزامنة بريد حساب إدارة", tone: "info" },
+  "admin_user.deleted": { label: "حذف حساب إدارة", tone: "danger" },
+  "waitlist.added": { label: "إضافة لقائمة الانتظار", tone: "success" },
 };
 
-// An action the guide does not name is read from its code, "<record>.<verb>" or "<record>.<thing>_<verb>":
-// "admin_user.created" → «إنشاء حساب إدارة», "settings.payment_method_updated" → «تعديل طريقة دفع». Only when every
-// part is known; otherwise the code itself is shown (never hidden). Notion A12.
+export const isAuditAction = (value: string): value is AuditAction => Object.hasOwn(actions, value);
+
+// A fallback for an action newer than this dashboard's types: read from its code, "<record>.<verb>" or
+// "<record>.<thing>_<verb>" (when every word is known). Otherwise the code itself is shown, never hidden.
 const records: Record<string, string> = {
   admin_user: "حساب إدارة",
   admin: "حساب إدارة",
@@ -100,15 +119,15 @@ function readAction(action: string): { label: string; tone: BadgeTone } | null {
   return { label: `${verb.label} ${things[thing]}`, tone: verb.tone };
 }
 
-const actionInfo = (action: string) => actions[action] ?? readAction(action);
+const actionInfo = (action: string) => (isAuditAction(action) ? actions[action] : readAction(action));
 
 /** The Arabic name of an action, or its code when it can't be read. */
 export const actionLabel = (action: string) => actionInfo(action)?.label ?? action;
 export const actionTone = (action: string): BadgeTone => actionInfo(action)?.tone ?? "neutral";
 
-export const actionOptions = [
+export const actionOptions: { value: AuditAction | ""; label: string }[] = [
   { value: "", label: "كل العمليات" },
-  ...Object.entries(actions).map(([value, { label }]) => ({ value, label })),
+  ...(Object.entries(actions) as [AuditAction, { label: string }][]).map(([value, { label }]) => ({ value, label })),
 ];
 
 export const subjectLabels: Record<AuditSubjectType, string> = {
@@ -119,6 +138,7 @@ export const subjectLabels: Record<AuditSubjectType, string> = {
   card: "بطاقة",
   package: "باقة",
   admin: "حساب إدارة",
+  waitlist_entry: "تسجيل انتظار",
 };
 
 export const subjectChips: { value: SubjectFilter; label: string }[] = [
@@ -130,15 +150,30 @@ export const subjectChips: { value: SubjectFilter; label: string }[] = [
   { value: "card", label: "البطاقات" },
   { value: "package", label: "الباقات" },
   { value: "admin", label: "حسابات الإدارة" },
+  { value: "waitlist_entry", label: "قائمة الانتظار" },
 ];
 
 const isSubjectType = (value: string | null): value is AuditSubjectType => !!value && value in subjectLabels;
 
-/** "تاجر #13" (the API gives no name: Notion A13), or null for an action on no record (settings). */
-export function subjectName(entry: Pick<AuditLogEntry, "subject_type" | "subject_id">): string | null {
+/** What the record is, by kind and number ("تاجر #13"), or null for an action on no record (settings). */
+export function subjectRef(entry: Pick<AuditLogEntry, "subject_type" | "subject_id">): string | null {
   if (!entry.subject_type) return null;
   const kind = isSubjectType(entry.subject_type) ? subjectLabels[entry.subject_type] : entry.subject_type;
   return entry.subject_id ? `${kind} #${entry.subject_id}` : kind;
+}
+
+/**
+ * The record's name to read first: `subject_label` from the server (the shop, the customer, the package...), or its
+ * kind and number when there is none (a deleted customer, whose name and number were wiped).
+ */
+export function subjectTitle(entry: Pick<AuditLogEntry, "subject_type" | "subject_id" | "subject_label">): string | null {
+  return entry.subject_label ?? subjectRef(entry);
+}
+
+/** One line: "كافيه الياسمين · تاجر #101", or just "زبون #501" without a name. */
+export function subjectName(entry: Pick<AuditLogEntry, "subject_type" | "subject_id" | "subject_label">): string | null {
+  const ref = subjectRef(entry);
+  return entry.subject_label && ref ? `${entry.subject_label} · ${ref}` : subjectTitle(entry);
 }
 
 /** The record's page in the dashboard, when it has one. */
@@ -155,6 +190,7 @@ const fieldLabels: Record<string, string> = {
   reason: "السبب",
   business_name: "اسم النشاط",
   business_type_id: "نوع النشاط",
+  governorate_id: "المحافظة",
   birthdate: "تاريخ الميلاد",
   trial_ends_at: "نهاية التجربة",
   ends_at: "تاريخ الانتهاء",

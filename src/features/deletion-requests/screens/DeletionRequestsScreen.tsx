@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { UserMinus } from "@phosphor-icons/react";
+import { Sparkle, UserMinus, X } from "@phosphor-icons/react";
 import { Button, ByWidth, Card, EmptyState, ErrorState, LoadMore, Tabs } from "@/components/ui";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { getErrorMessage } from "@/lib/api/errors";
@@ -16,7 +16,7 @@ import {
   DeletionRequestsTable,
   DeletionRequestsTableSkeleton,
 } from "../components/DeletionRequestsList";
-import { filtersToSearch, parseFilters, type DeletionFilters } from "../filters";
+import { filtersToSearch, noFilters, parseFilters, type DeletionFilters } from "../filters";
 import { useDeletionRequests } from "../hooks";
 import { emptyStates, statusTabs, subjectChips, subjectName } from "../labels";
 
@@ -27,7 +27,8 @@ type DeletionRequestsScreenProps = {
 
 /**
  * Account deletion requests, newest first: customers who deleted themselves, and merchants who asked to leave (30 days
- * to change their mind, which an admin can cancel). Both filters live in the URL, so a view can be saved and shared.
+ * to change their mind, which an admin can cancel). The filters live in the URL, so a view can be saved and shared
+ * (the home page links to the new ones and to the merchants waiting).
  */
 export function DeletionRequestsScreen({ onOpen }: DeletionRequestsScreenProps) {
   const searchParams = useSearchParams();
@@ -60,7 +61,20 @@ export function DeletionRequestsScreen({ onOpen }: DeletionRequestsScreenProps) 
     const empty = emptyStates[filters.status];
     body = (
       <Card>
-        <EmptyState icon={<UserMinus />} title={empty.title} description={empty.description} />
+        {filters.isNew ? (
+          <EmptyState
+            icon={<UserMinus />}
+            title="لا توجد طلبات جديدة بهذه الفلاتر"
+            description="لم يصل طلب بهذه الفلاتر خلال آخر 7 أيام."
+            action={
+              <Button variant="secondary" size="sm" onClick={() => change(noFilters)}>
+                مسح الفلاتر
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState icon={<UserMinus />} title={empty.title} description={empty.description} />
+        )}
       </Card>
     );
   } else {
@@ -105,6 +119,22 @@ export function DeletionRequestsScreen({ onOpen }: DeletionRequestsScreenProps) 
             </Button>
           );
         })}
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-pressed={filters.isNew}
+          icon={<Sparkle className="size-4" />}
+          className={cn(
+            "rounded-full",
+            filters.isNew
+              ? "border-brand bg-brand-soft text-brand hover:bg-brand-soft active:bg-brand-soft"
+              : "border-dashed border-neutral-400 font-medium text-neutral-700",
+          )}
+          onClick={() => change({ ...filters, isNew: !filters.isNew })}
+        >
+          جديدة · آخر 7 أيام
+          {filters.isNew && <X aria-hidden className="size-3.5" />}
+        </Button>
       </div>
       {body}
       {cancelling && (

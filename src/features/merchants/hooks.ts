@@ -9,6 +9,7 @@ import { merchantsKeys, type MerchantsQuery } from "./keys";
 import {
   extendTrial,
   getMerchant,
+  getMerchantLookups,
   listMerchants,
   reactivateMerchant,
   removeMerchantCover,
@@ -17,6 +18,11 @@ import {
   suspendMerchant,
   updateMerchantIdentity,
 } from "./services";
+
+/** The filter lists and the type list for editing a merchant. Rarely change: kept 5 minutes. */
+export function useMerchantLookups({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: merchantsKeys.lookups(), queryFn: getMerchantLookups, staleTime: 5 * 60_000, enabled });
+}
 
 export function useMerchants(query: MerchantsQuery) {
   return useInfiniteQuery({

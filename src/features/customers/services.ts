@@ -7,6 +7,23 @@ export async function findCustomer(phone: string): Promise<AdminCustomer | null>
   return data.data[0] ?? null;
 }
 
+const PAGE_SIZE = 20;
+
+export type CustomersPage = { customers: AdminCustomer[]; nextCursor: string | null; total: number };
+
+/**
+ * GET /admin/customers without `phone`: every customer, newest first, by cursor, with the total. `q` is a part of the
+ * name (sent from 2 characters). Needs `browse-customers` (the super admin); the number still comes back masked.
+ */
+export async function listCustomers({ q, cursor }: { q: string; cursor?: string }): Promise<CustomersPage> {
+  const text = q.trim();
+  const { data } = await api.get<{ data: AdminCustomer[]; meta: { next_cursor: string | null; total: number } }>(
+    "/admin/customers",
+    { params: { q: text.length >= 2 ? text.slice(0, 100) : undefined, cursor, limit: PAGE_SIZE } },
+  );
+  return { customers: data.data, nextCursor: data.meta.next_cursor, total: data.meta.total };
+}
+
 /** GET /admin/customers/{id}: with all their cycles, most recent activity first. A deleted customer is a 404. */
 export async function getCustomer(id: number): Promise<AdminCustomer> {
   const { data } = await api.get<{ data: AdminCustomer }>(`/admin/customers/${id}`);

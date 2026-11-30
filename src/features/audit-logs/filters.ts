@@ -1,17 +1,18 @@
-import type { AuditSubjectType } from "@/lib/api/types";
+import type { AuditAction, AuditSubjectType } from "@/lib/api/types";
+import { isAuditAction } from "./labels";
 
 export type SubjectFilter = AuditSubjectType | "";
 
 export type AuditFilters = {
-  /** Any code (a link may carry one the list of known actions lacks); "" = all. */
-  action: string;
+  /** One of the recorded actions; "" = all. */
+  action: AuditAction | "";
   adminId: number | null;
   subjectType: SubjectFilter;
   /** Only with a subject type (the server answers 422 otherwise). */
   subjectId: number | null;
 };
 
-export const subjectTypes: AuditSubjectType[] = ["merchant", "customer", "payment", "stamp", "card", "package", "admin"];
+export const subjectTypes: AuditSubjectType[] = ["merchant", "customer", "payment", "stamp", "card", "package", "admin", "waitlist_entry"];
 
 const positive = (value: string | null) => {
   const number = Number(value);
@@ -24,7 +25,8 @@ export function parseFilters(params: URLSearchParams): AuditFilters {
   const type = params.get("subject_type") ?? "";
   const subjectType = subjectTypes.includes(type as AuditSubjectType) ? (type as AuditSubjectType) : "";
   return {
-    action: /^[a-z_]+\.[a-z_]+$/.test(action) && action.length <= 64 ? action : "",
+    // Only a recorded action: the server answers 422 to anything else
+    action: isAuditAction(action) ? action : "",
     adminId: positive(params.get("admin")),
     subjectType,
     subjectId: subjectType ? positive(params.get("subject_id")) : null,

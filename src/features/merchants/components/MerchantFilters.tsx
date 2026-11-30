@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Hourglass, MagnifyingGlass, X } from "@phosphor-icons/react";
-import { Button, Card, IconButton, Input, Tabs } from "@/components/ui";
+import { Button, Card, IconButton, Input, Select, Tabs } from "@/components/ui";
+import type { AdminLookupItem } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import type { MerchantFilters as Filters } from "../filters";
+import { useMerchantLookups } from "../hooks";
 import { statusOptions } from "../labels";
 
 const SEARCH_DELAY_MS = 400;
@@ -14,7 +16,10 @@ type MerchantFiltersProps = {
   onChange: (filters: Filters) => void;
 };
 
-/** Status tabs, search and "trial ends this week". The search waits for a pause in typing before it reaches the URL. */
+/**
+ * Status tabs, search, "trial ends this week", and governorate, business type and package (lists from
+ * `GET /admin/lookups`). The search waits for a pause in typing before it reaches the URL.
+ */
 export function MerchantFilters({ filters, onChange }: MerchantFiltersProps) {
   const [text, setText] = useState(filters.q);
   // The last search this box sent: when the URL catches up with it, the box keeps what was typed since
@@ -107,6 +112,46 @@ export function MerchantFilters({ filters, onChange }: MerchantFiltersProps) {
           {filters.trialEnding && <X aria-hidden className="size-3.5" />}
         </Button>
       </div>
+
+      <LookupFilters filters={filters} onChange={(next) => commit({ ...next, q: text })} />
     </Card>
+  );
+}
+
+/** "(غير فعّال)" after an inactive item: merchants may still be on it, so the filter must find them. */
+const toOptions = (all: string, items: AdminLookupItem[]) => [
+  { value: "", label: all },
+  ...items.map((item) => ({ value: String(item.id), label: item.is_active ? item.name : `${item.name} (غير فعّال)` })),
+];
+
+const toId = (value: string) => (value ? Number(value) : null);
+
+/** Left out while the lists load or if they fail: the rest of the filters still work. */
+function LookupFilters({ filters, onChange }: { filters: Filters; onChange: (filters: Filters) => void }) {
+  const lookups = useMerchantLookups();
+  if (!lookups.data) return null;
+  const { governorates, business_types: types, packages } = lookups.data;
+
+  return (
+    <div className="grid gap-3 border-t border-divider px-4 py-3 sm:grid-cols-3">
+      <Select
+        label="المحافظة"
+        value={filters.governorateId ? String(filters.governorateId) : ""}
+        options={toOptions("كل المحافظات", governorates)}
+        onValueChange={(value) => onChange({ ...filters, governorateId: toId(value) })}
+      />
+      <Select
+        label="نوع النشاط"
+        value={filters.businessTypeId ? String(filters.businessTypeId) : ""}
+        options={toOptions("كل الأنواع", types)}
+        onValueChange={(value) => onChange({ ...filters, businessTypeId: toId(value) })}
+      />
+      <Select
+        label="الباقة"
+        value={filters.packageId ? String(filters.packageId) : ""}
+        options={toOptions("كل الباقات", packages)}
+        onValueChange={(value) => onChange({ ...filters, packageId: toId(value) })}
+      />
+    </div>
   );
 }

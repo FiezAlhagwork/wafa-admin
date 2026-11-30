@@ -20,6 +20,8 @@ export function toCreateBody(values: PackageFormValues): CreatePackageBody {
     name: values.name.trim(),
     cards_limit: Number(values.cards_limit),
     weekly_campaigns_limit: Number(values.weekly_campaigns_limit),
+    // The server's default too; the generated type asks for it because it has a default
+    is_active: true,
     ...(values.sort_order.trim() !== "" && { sort_order: Number(values.sort_order) }),
     prices,
   };

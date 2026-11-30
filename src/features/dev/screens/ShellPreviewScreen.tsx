@@ -68,6 +68,7 @@ const permissionsByRole: Record<AdminRole, AdminPermission[]> = {
     "manage-lookups",
     "execute-deletion-requests",
     "view-financials",
+    "browse-customers",
   ],
   admin: [
     "cancel-stamps",

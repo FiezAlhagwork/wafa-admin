@@ -5,13 +5,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch, type FieldValues, type UseFormSetError } from "react-hook-form";
 import { Button, Field, Input, Latin, Notice, ReasonDialog, ReasonOnlyDialog, Select, toast } from "@/components/ui";
 import { CancelDeletionDialog, ScheduleMerchantDeletionDialog } from "@/features/deletion-requests/components/DeletionDialogs";
-import { useBusinessTypes } from "@/features/lookups/hooks";
 import { handleActionError } from "@/lib/api/action-errors";
 import type { AdminMerchantDetail, MerchantCard, MerchantLink, UpdateMerchantIdentityBody } from "@/lib/api/types";
-import { usePermission } from "@/lib/auth/can";
 import { formatDate } from "@/lib/format";
 import {
   useExtendTrial,
+  useMerchantLookups,
   useReactivateMerchant,
   useRemoveMerchantCover,
   useRemoveMerchantLink,
@@ -211,9 +210,8 @@ const useOpenedAt = () => useState(() => Date.now())[0];
 
 function EditIdentityDialog({ merchant, onClose }: DialogProps) {
   const update = useUpdateMerchantIdentity();
-  // The type list needs `manage-lookups` (A06 in Notion): a role without it edits the name only
-  const canChangeType = usePermission("manage-lookups");
-  const types = useBusinessTypes({ enabled: canChangeType });
+  // From GET /admin/lookups (`view-merchants-and-customers`), so every role that edits the identity can change the type
+  const lookups = useMerchantLookups();
 
   const currentType = String(merchant.business_type.id);
   const form = useForm<IdentityFormValues>({
@@ -225,7 +223,7 @@ function EditIdentityDialog({ merchant, onClose }: DialogProps) {
   const pending = update.isPending;
 
   // Active types, plus the merchant's own even if it was deactivated since (so the field never shows blank)
-  const typeOptions = (types.data ?? [])
+  const typeOptions = (lookups.data?.business_types ?? [])
     .filter((type) => type.is_active || String(type.id) === currentType)
     .map((type) => ({ value: String(type.id), label: type.name }));
   if (!typeOptions.some((option) => option.value === currentType)) {
@@ -239,9 +237,9 @@ function EditIdentityDialog({ merchant, onClose }: DialogProps) {
     // Only what changed
     const changes: Omit<UpdateMerchantIdentityBody, "reason"> = {};
     if (values.business_name !== merchant.business_name) changes.business_name = values.business_name;
-    if (canChangeType && values.business_type_id !== currentType) changes.business_type_id = Number(values.business_type_id);
+    if (values.business_type_id !== currentType) changes.business_type_id = Number(values.business_type_id);
     if (Object.keys(changes).length === 0) {
-      form.setError("business_name", { message: canChangeType ? "لم يتغيّر شيء: عدّل الاسم أو النوع" : "لم يتغيّر الاسم" });
+      form.setError("business_name", { message: "لم يتغيّر شيء: عدّل الاسم أو النوع" });
       return;
     }
 
@@ -280,26 +278,20 @@ function EditIdentityDialog({ merchant, onClose }: DialogProps) {
         <Input autoComplete="off" maxLength={80} {...form.register("business_name")} />
       </Field>
 
-      {canChangeType ? (
-        <Controller
-          control={form.control}
-          name="business_type_id"
-          render={({ field }) => (
-            <Field
-              label="نوع النشاط"
-              disabled={pending || types.isPending}
-              error={errors.business_type_id?.message}
-              hint={types.isError ? "تعذّر تحميل قائمة الأنواع، فيبقى النوع الحالي." : undefined}
-            >
-              <Select value={field.value} onValueChange={field.onChange} options={typeOptions} />
-            </Field>
-          )}
-        />
-      ) : (
-        <Field label="نوع النشاط" disabled hint="تغيير النوع عند المدير: قائمة الأنواع غير متاحة لدورك.">
-          <Input value={merchant.business_type.name} readOnly />
-        </Field>
-      )}
+      <Controller
+        control={form.control}
+        name="business_type_id"
+        render={({ field }) => (
+          <Field
+            label="نوع النشاط"
+            disabled={pending || lookups.isPending}
+            error={errors.business_type_id?.message}
+            hint={lookups.isError ? "تعذّر تحميل قائمة الأنواع، فيبقى النوع الحالي." : undefined}
+          >
+            <Select value={field.value} onValueChange={field.onChange} options={typeOptions} />
+          </Field>
+        )}
+      />
     </ReasonDialog>
   );
 }

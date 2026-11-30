@@ -10,7 +10,7 @@ import { createDeletionStore } from "./mock-deletions";
 import { listAudit } from "./mock-audit";
 import { createFinanceStore } from "./mock-finance";
 import { createLookupStore, type LookupResult } from "./mock-lookups";
-import { createMerchantStore, filterMerchantSeeds, toMerchant, toMerchantDetail } from "./mock-merchants";
+import { createMerchantStore, filterMerchantSeeds, governorates, toMerchant, toMerchantDetail } from "./mock-merchants";
 import type { AdminOverview, AdminPayment, AdminUser } from "@/lib/api/types";
 
 export type MockScenario = "super_admin" | "admin" | "reviewer" | "support" | "loading" | "error";
@@ -21,7 +21,7 @@ const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOS
 function overview(withFinance: boolean): AdminOverview {
   return {
     merchants: {
-      total: 1284,
+      total: 1320,
       registering: 36,
       by_status: { TRIAL: 212, ACTIVE: 903, GRACE: 41, EXPIRED: 58, SUSPENDED: 12, PENDING_DELETION: 4, DELETED: 54 },
     },
@@ -90,6 +90,8 @@ const seeds: Seed[] = [
   { id: 6, name: "عيادة الشفاء", email: "shifa@example.com", packageName: "المتقدمة", months: 3, usd: "90.00", syp: "1170000.00", method: "haram", reference: "TX-10002", status: "APPROVED", hours: 50 },
   { id: 7, name: "متجر النور", email: "alnoor@example.com", packageName: "الأساسية", months: 12, usd: "150.00", syp: "1950000.00", method: "sham_cash", reference: "55009981", status: "APPROVED", hours: 120 },
   { id: 8, name: "مكتبة الأفق", email: "ufuq@example.com", packageName: "المتوسطة", months: 1, usd: "18.00", syp: "234000.00", method: "haram", reference: "TX-30771", status: "REJECTED", hours: 30, reason: "amount_short" },
+  // The other payment with payment 2's reference: approved weeks ago, for another merchant
+  { id: 9, name: "مطعم الفرات", email: "furat@example.com", packageName: "الأساسية", months: 1, usd: "15.00", syp: "195000.00", method: "haram", reference: "TX-20931", status: "APPROVED", hours: 500, duplicate: true },
 ];
 
 // The merchants of the merchant store (mock-merchants), so a payment's merchant opens the right page
@@ -233,14 +235,48 @@ function createHandler(scenario: MockScenario): AxiosAdapter {
     if (url === "/admin/overview") return respond(config, { data: overview(canSeeFinance) });
 
     if (url === "/admin/payments" && method === "get") {
-      const status = (config.params?.status ?? "PENDING") as AdminPayment["status"];
-      const start = Number(config.params?.cursor ?? 0);
-      const all = payments.filter((payment) => payment.status === status);
+      const params = (config.params ?? {}) as Record<string, string | number | undefined>;
+      const q = String(params.q ?? "").trim().toLowerCase();
+      if (q.length === 1) throw failure(config, 422, "VALIDATION_FAILED", { fields: { q: ["min"] } });
+      // PENDING by default, except with `reference`: then every status unless one is sent
+      const status = (params.status ?? (params.reference ? undefined : "PENDING")) as AdminPayment["status"] | undefined;
+      const start = Number(params.cursor ?? 0);
+      const digits = q.replace(/\D/g, "");
+      const all = payments
+        .filter((payment) => (status ? payment.status === status : true))
+        .filter((payment) => (Number(params.overdue) === 1 ? payment.overdue : true))
+        .filter((payment) => (Number(params.duplicate_reference) === 1 ? payment.duplicate_reference : true))
+        .filter((payment) => (params.reference ? payment.reference === params.reference : true))
+        .filter((payment) => {
+          if (!q) return true;
+          const merchant = merchants.find((seed) => seed.id === payment.merchant?.id);
+          return (
+            (payment.merchant?.business_name ?? "").toLowerCase().includes(q) ||
+            !!payment.merchant?.email?.toLowerCase().includes(q) ||
+            !!payment.reference?.toLowerCase().includes(q) ||
+            (digits.length >= 6 && !!merchant?.phone?.replace(/\D/g, "").endsWith(digits.replace(/^0/, "")))
+          );
+        })
+        // The queue comes oldest first, the rest newest first
+        .sort((a, b) => (status === "PENDING" ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at)));
       // Respects a smaller `limit` like the real server (the home page asks for 5); pages stay small so "load more" shows
       const next = start + Math.min(Number(config.params?.limit ?? PAGE_SIZE), PAGE_SIZE);
       return respond(config, {
         data: all.slice(start, next),
         meta: { next_cursor: next < all.length ? String(next) : null },
+      });
+    }
+
+    // The merchant filters' lists, for every role that sees merchants (inactive items included, in the admin's order)
+    if (url === "/admin/lookups" && method === "get") {
+      if (scenario === "reviewer") throw failure(config, 403, "FORBIDDEN");
+      const item = ({ id, name, is_active }: { id: number; name: string; is_active: boolean }) => ({ id, name, is_active });
+      return respond(config, {
+        data: {
+          governorates: governorates.map(item),
+          business_types: lookups.list("types").map(item),
+          packages: packages.list().map(item),
+        },
       });
     }
 
@@ -343,7 +379,7 @@ function createHandler(scenario: MockScenario): AxiosAdapter {
     if (url === "/admin/deletion-requests" && method === "get") {
       if (!canDelete) throw failure(config, 403, "FORBIDDEN");
       const start = Number(config.params?.cursor ?? 0);
-      const all = deletions.list((config.params ?? {}) as Record<string, string | undefined>);
+      const all = deletions.list((config.params ?? {}) as Record<string, string | number | undefined>);
       const next = start + PAGE_SIZE;
       return respond(config, { data: all.slice(start, next), meta: { next_cursor: next < all.length ? String(next) : null } });
     }
@@ -483,6 +519,19 @@ function createHandler(scenario: MockScenario): AxiosAdapter {
     }
 
     // Customers: found by the full number only, like the server (both 09… and +9639…)
+    if (url === "/admin/customers" && method === "get" && !config.params?.phone) {
+      // The full list: `browse-customers` only (the super admin)
+      if (scenario !== "super_admin") throw failure(config, 403, "FORBIDDEN");
+      const q = String(config.params?.q ?? "");
+      if (q.trim().length === 1) throw failure(config, 422, "VALIDATION_FAILED", { fields: { q: ["min"] } });
+      const all = customers.list(q);
+      const start = Number(config.params?.cursor ?? 0);
+      const next = start + PAGE_SIZE;
+      return respond(config, {
+        data: all.slice(start, next),
+        meta: { next_cursor: next < all.length ? String(next) : null, total: all.length },
+      });
+    }
     if (url === "/admin/customers" && method === "get") {
       const phone = String(config.params?.phone ?? "");
       if (!/^(?:09\d{8}|\+9639\d{8})$/.test(phone)) throw failure(config, 422, "VALIDATION_FAILED", { fields: { phone: ["format"] } });

@@ -12,6 +12,7 @@ import { formatDuration, methodLabels, rejectionReasonLabels } from "../labels";
 import { ProofImage, Row, When } from "./PaymentDetailParts";
 import { MethodIcon } from "./PaymentParts";
 import { RejectPaymentDialog } from "./RejectPaymentDialog";
+import { SameReferencePayments } from "./SameReferencePayments";
 
 type PaymentReviewDialogProps = {
   /** The row chosen in the list, or `null` when the dialog is closed. */
@@ -25,7 +26,6 @@ export function PaymentReviewDialog({ payment, onClose }: PaymentReviewDialogPro
 }
 
 type Confirm = "approve" | "reject" | null;
-
 
 function ReviewContent({ payment, onClose }: { payment: AdminPayment; onClose: () => void }) {
   const query = usePayment(payment.id, payment);
@@ -154,6 +154,8 @@ function ReviewContent({ payment, onClose }: { payment: AdminPayment; onClose: (
             )}
           </dl>
         </div>
+
+        <SameReferencePayments payment={current} />
 
         {queue && (
           <p className="text-xs text-fg-muted">الصورة وحدها ليست دليلاً: طابق وصول المبلغ إلى الحساب قبل القبول.</p>

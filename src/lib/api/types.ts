@@ -13,6 +13,7 @@ export type AdminMeResponse = operations["adminMe"]["responses"][200]["content"]
 export type AdminOverview = Schemas["AdminOverview"];
 export type AdminPayment = Schemas["AdminPayment"];
 export type PaymentStatus = AdminPayment["status"];
+export type ListPaymentsQuery = NonNullable<operations["adminListPayments"]["parameters"]["query"]>;
 export type PaymentMethod = Schemas["PaymentMethod"];
 export type PaymentRejectionReason = Schemas["PaymentRejectionReason"];
 export type RevenueReport = Schemas["RevenueReport"];
@@ -31,10 +32,14 @@ export type ExtendTrialBody = operations["adminExtendTrial"]["requestBody"]["con
 export type MerchantCard = AdminMerchantDetail["cards"][number];
 export type MerchantLink = operations["adminRemoveMerchantLink"]["parameters"]["path"]["link"];
 export type AuditLogEntry = Schemas["AuditLogEntry"];
+export type AuditAction = Schemas["AuditAction"];
 export type AuditSubjectType = NonNullable<NonNullable<operations["adminListAuditLogs"]["parameters"]["query"]>["subject_type"]>;
 export type DeletionRequest = Schemas["DeletionRequest"];
 export type DeletionRequestInput = Schemas["DeletionRequestInput"];
 export type AdminLookup = Schemas["AdminLookup"];
+export type AdminLookupItem = Schemas["AdminLookupItem"];
+/** GET /admin/lookups: the merchant filters' lists and the type list for editing a merchant, inactive ones too. */
+export type MerchantLookups = operations["adminLookups"]["responses"][200]["content"]["application/json"]["data"];
 export type CreateBusinessTypeBody =
   operations["adminCreateBusinessType"]["requestBody"]["content"]["application/json"];
 export type CreateIconBody = operations["adminCreateIcon"]["requestBody"]["content"]["application/json"];
@@ -50,11 +55,7 @@ export type UpdateCustomerBirthdateBody =
 
 export type AdminPackage = Schemas["AdminPackage"];
 export type PackageDuration = AdminPackage["prices"][number]["duration_months"];
-type PackageInput = Schemas["PackageInput"];
-// Written by hand: the generated create body is `PackageInput & Record<string, never>` (openapi.yaml's required list
-// on POST /admin/packages comes out as an empty object), which no value can satisfy. Required fields per the guide §5.8.
-export type CreatePackageBody = Required<Pick<PackageInput, "name" | "cards_limit" | "weekly_campaigns_limit" | "prices">> &
-  Pick<PackageInput, "is_active" | "sort_order">;
+export type CreatePackageBody = operations["adminCreatePackage"]["requestBody"]["content"]["application/json"];
 export type UpdatePackageBody = operations["adminUpdatePackage"]["requestBody"]["content"]["application/json"];
 
 export type BillingSettings = operations["adminGetBillingSettings"]["responses"][200]["content"]["application/json"]["data"];

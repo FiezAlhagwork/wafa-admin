@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { MerchantCards, MerchantCardsSkeleton } from "../components/MerchantCards";
 import { MerchantFilters } from "../components/MerchantFilters";
 import { MerchantsTable, MerchantsTableSkeleton } from "../components/MerchantsTable";
-import { emptyFilters, filtersToSearch, parseFilters, toQuery, type MerchantFilters as Filters } from "../filters";
+import { emptyFilters, filtersToSearch, hasFilters, parseFilters, toQuery, type MerchantFilters as Filters } from "../filters";
 import { useMerchants } from "../hooks";
 
 type MerchantsScreenProps = {
@@ -17,13 +17,13 @@ type MerchantsScreenProps = {
   onOpen?: (id: number) => void;
 };
 
-/** Every merchant, newest registration first. Search, status and "trial ends this week" live in the URL. */
+/** Every merchant, newest registration first. Search, status, "trial ends this week" and the lookups filters live in the URL. */
 export function MerchantsScreen({ onOpen }: MerchantsScreenProps) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
   const filters = parseFilters(searchParams);
-  const filtered = filters.q !== "" || filters.status !== "" || filters.trialEnding;
+  const filtered = hasFilters(filters);
 
   const query = useMerchants(toQuery(filters));
   const merchants = query.data?.pages.flatMap((page) => page.merchants) ?? [];
