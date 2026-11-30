@@ -6,7 +6,7 @@ const PAGE_SIZE = 20;
 
 export type DeletionRequestsPage = { requests: DeletionRequest[]; nextCursor: string | null };
 
-/** GET /admin/deletion-requests: newest first, by cursor. Both filters are optional ("all" sends nothing). */
+/** GET /admin/deletion-requests: newest first, by cursor. Every filter is optional ("all" sends nothing). */
 export async function listDeletionRequests({
   filters,
   cursor,
@@ -20,6 +20,7 @@ export async function listDeletionRequests({
       params: {
         status: filters.status || undefined,
         subject_type: filters.subject || undefined,
+        new: filters.isNew ? 1 : undefined,
         cursor,
         limit: PAGE_SIZE,
       },
