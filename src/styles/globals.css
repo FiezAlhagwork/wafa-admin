@@ -88,39 +88,6 @@
     }
   }
 
-  /* Website: a phone rising into its panel from the bottom edge and settling with a small bounce. It keeps its own
-     tilt (rotate), since only translate, scale and opacity move here. */
-  --animate-rise: rise 1s cubic-bezier(0.22, 1, 0.36, 1) both;
-
-  @keyframes rise {
-    0% {
-      opacity: 0;
-      translate: 0 160px;
-      scale: 0.94;
-    }
-    55% {
-      opacity: 1;
-      translate: 0 -14px;
-      scale: 1;
-    }
-    80% {
-      translate: 0 4px;
-    }
-    100% {
-      translate: 0 0;
-    }
-  }
-
-  /* Website: a second phone sliding out from behind the first one. */
-  --animate-peek: peek 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
-
-  @keyframes peek {
-    from {
-      opacity: 0;
-      translate: -40px 60px;
-    }
-  }
-
   /* Website: the active segment of a slideshow filling up while its slide stays (6s). */
   --animate-progress: progress 6s linear both;
 
@@ -200,11 +167,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-phone-sway {
-    animation: none;
-  }
-
-  .animate-rise,
-  .animate-peek {
     animation: none;
   }
 

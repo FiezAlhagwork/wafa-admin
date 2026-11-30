@@ -15,13 +15,12 @@ import Image, { type StaticImageData } from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 import { focusRingOnBlue } from "../layout/styles";
-import customerCode from "./screens/customer-code.webp";
-import directory from "./screens/directory.webp";
-import merchantBirthday from "./screens/merchant-birthday.webp";
-import merchantCampaign from "./screens/merchant-campaign.webp";
-import merchantCard from "./screens/merchant-card.webp";
-import merchantScan from "./screens/merchant-scan.webp";
-import merchantStats from "./screens/merchant-stats.webp";
+import handDirectory from "./screens/hand-directory.webp";
+import handBirthday from "./screens/hand-merchant-birthday.webp";
+import handCampaign from "./screens/hand-merchant-campaign.webp";
+import handCard from "./screens/hand-merchant-card.webp";
+import handScan from "./screens/hand-merchant-scan.webp";
+import handStats from "./screens/hand-merchant-stats.webp";
 
 type Item = { title: string; text: string; points?: string[] };
 
@@ -29,45 +28,10 @@ type Item = { title: string; text: string; points?: string[] };
 const icons: Icon[] = [Palette, QrCode, Megaphone, Cake, ChartLineUp, Storefront];
 
 /**
- * One app screen per item, in the same order. The scan feature also shows the customer's code behind the
- * merchant's scanner. The names and numbers in the screens are samples, not live data.
+ * One photo per item, in the same order: a hand holding the phone with that feature's screen from the merchant app
+ * (the hero's photo, with the screen swapped). The names and numbers in the screens are samples, not live data.
  */
-const screens: { front: StaticImageData; back?: StaticImageData }[] = [
-  { front: merchantCard },
-  { front: merchantScan, back: customerCode },
-  { front: merchantCampaign },
-  { front: merchantBirthday },
-  { front: merchantStats },
-  { front: directory },
-];
-
-/**
- * A phone cut off at the bottom, so it sits on the panel's bottom edge: a thin glossy frame, the front camera
- * and two side buttons.
- */
-function Phone({
-  src,
-  className,
-  style,
-}: {
-  src: StaticImageData;
-  className?: string;
-  style?: CSSProperties;
-}) {
-  return (
-    <div
-      style={style}
-      className={cn(
-        "rounded-[2.75rem] bg-linear-145 from-neutral-700 via-ink to-neutral-800 p-2.5 shadow-[0_40px_60px_-15px_rgb(0_0_0/0.55)] ring-[1.5px] ring-neutral-600",
-        "before:absolute before:inset-x-0 before:top-5 before:z-10 before:mx-auto before:size-3 before:rounded-full before:bg-ink before:ring-2 before:ring-neutral-800",
-        "after:absolute after:-end-0.75 after:top-30 after:h-16 after:w-0.75 after:rounded-e-sm after:bg-neutral-700 after:shadow-[0_5.5rem_0_var(--color-neutral-700)]",
-        className,
-      )}
-    >
-      <Image src={src} alt="" sizes="16rem" className="w-full rounded-[2.15rem]" />
-    </div>
-  );
-}
+const photos: StaticImageData[] = [handCard, handScan, handCampaign, handBirthday, handStats, handDirectory];
 
 /** One panel for the merchant features, one at a time: the segments and the next button move between them. */
 type Labels = { next: string };
@@ -95,7 +59,7 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
   const current = items[selected] ?? items[0];
   if (!current) return null;
   const CurrentIcon = icons[selected] ?? Palette;
-  const screen = screens[selected] ?? screens[0];
+  const photo = photos[selected] ?? photos[0];
   const nextIndex = (selected + 1) % items.length;
 
   return (
@@ -206,31 +170,19 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       </div>
 
       {/*
-        The whole phone sits on the start side (the right in Arabic), its top coming out over the panel's top edge,
-        turned a little in 3D like a product shot. On small screens it sits under the text, inside the panel.
+        The hand and phone stand on the panel's bottom edge on the start side (the right in Arabic), the phone coming
+        out over the panel's top edge. On small screens they sit under the text, inside the panel.
       */}
-      <div
-        key={`screen-${selected}`}
-        aria-hidden
-        className="relative isolate mx-auto mb-7 flex items-end self-end sm:order-first sm:-mt-40 sm:mb-9 lg:mb-10"
-      >
-        {screen?.back && (
-          <Phone
-            src={screen.back}
-            style={{ animationDelay: "350ms" }}
-            className="absolute start-0 bottom-4 w-44 origin-bottom transform-[perspective(1000px)_rotateY(-18deg)_rotateX(6deg)_rotateZ(3deg)] animate-peek sm:w-52 lg:w-60"
-          />
-        )}
-        {screen && (
-          <Phone
-            src={screen.front}
-            className={cn(
-              "relative w-56 origin-bottom transform-[perspective(1000px)_rotateY(-18deg)_rotateX(6deg)_rotateZ(3deg)] animate-rise sm:w-64 lg:w-76",
-              screen.back && "ms-20",
-            )}
-          />
-        )}
-      </div>
+      {photo && (
+        <Image
+          key={`photo-${selected}`}
+          src={photo}
+          alt=""
+          aria-hidden
+          sizes="(min-width: 1024px) 24rem, 20rem"
+          className="mx-auto w-72 animate-enter self-end sm:order-first sm:-mt-40 sm:w-80 lg:w-96"
+        />
+      )}
     </div>
   );
 }
