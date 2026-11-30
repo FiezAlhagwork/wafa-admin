@@ -97,7 +97,7 @@
           {
             "title": "A stamp in one scan",
             "text": "Scan the customer's code and add a stamp in seconds, or add it by phone number before they install the app.",
-            "points": ["Scan the customer's code", "Or enter their phone number", "Pick the card before scanning"]
+            "points": ["The customer's code renews itself", "The customer's screen brightens on its own", "Pick the card before scanning"]
           },
           {
             "title": "Offers that reach your customers",

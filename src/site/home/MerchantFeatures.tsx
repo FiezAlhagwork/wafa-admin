@@ -115,11 +115,11 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
         "bg-[radial-gradient(color-mix(in_oklab,var(--color-neutral-0)_9%,transparent)_1.6px,transparent_1.7px)] bg-size-[22px_22px]",
       )}
     >
-      {/* The feature's number, big and faint in the corner, clipped to the panel (the phone is not). */}
+      {/* The feature's number, big and faint in the top corner, clipped to the panel (the phone is not). */}
       <span aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-3xl select-none">
         <span
           key={`number-${selected}`}
-          className="absolute end-5 -bottom-8 animate-enter text-[11rem] leading-none font-black text-neutral-0/6"
+          className="absolute end-5 -top-8 animate-enter text-[11rem] leading-none font-black text-neutral-0/6"
         >
           {String(selected + 1).padStart(2, "0")}
         </span>
@@ -212,20 +212,20 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       <div
         key={`screen-${selected}`}
         aria-hidden
-        className="relative isolate mx-auto mb-7 flex items-end self-end sm:order-first sm:-mt-40 sm:mb-9 lg:mb-14"
+        className="relative isolate mx-auto mb-7 flex items-end self-end sm:order-first sm:-mt-40 sm:mb-9 lg:mb-10"
       >
         {screen?.back && (
           <Phone
             src={screen.back}
             style={{ animationDelay: "350ms" }}
-            className="absolute start-0 bottom-4 w-44 origin-bottom transform-[perspective(1000px)_rotateY(-18deg)_rotateX(6deg)_rotateZ(3deg)] animate-peek sm:w-48 lg:w-52"
+            className="absolute start-0 bottom-4 w-44 origin-bottom transform-[perspective(1000px)_rotateY(-18deg)_rotateX(6deg)_rotateZ(3deg)] animate-peek sm:w-52 lg:w-60"
           />
         )}
         {screen && (
           <Phone
             src={screen.front}
             className={cn(
-              "relative w-56 origin-bottom transform-[perspective(1000px)_rotateY(-18deg)_rotateX(6deg)_rotateZ(3deg)] animate-rise sm:w-60 lg:w-64",
+              "relative w-56 origin-bottom transform-[perspective(1000px)_rotateY(-18deg)_rotateX(6deg)_rotateZ(3deg)] animate-rise sm:w-64 lg:w-76",
               screen.back && "ms-20",
             )}
           />
