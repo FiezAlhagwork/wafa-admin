@@ -88,29 +88,26 @@
     }
   }
 
-  /* Website: a phone rising into its panel from the bottom edge, tilting and settling with a small bounce. */
+  /* Website: a phone rising into its panel from the bottom edge and settling with a small bounce. It keeps its own
+     tilt (rotate), since only translate, scale and opacity move here. */
   --animate-rise: rise 1s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @keyframes rise {
     0% {
       opacity: 0;
       translate: 0 160px;
-      rotate: 6deg;
       scale: 0.94;
     }
     55% {
       opacity: 1;
       translate: 0 -14px;
-      rotate: -1.5deg;
       scale: 1;
     }
     80% {
       translate: 0 4px;
-      rotate: 0.5deg;
     }
     100% {
       translate: 0 0;
-      rotate: 0deg;
     }
   }
 
@@ -124,8 +121,8 @@
     }
   }
 
-  /* Website: the active segment of a slideshow filling up while its slide stays (10s). */
-  --animate-progress: progress 10s linear both;
+  /* Website: the active segment of a slideshow filling up while its slide stays (6s). */
+  --animate-progress: progress 6s linear both;
 
   @keyframes progress {
     from {

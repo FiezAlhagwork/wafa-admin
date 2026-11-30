@@ -204,7 +204,10 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
         </div>
       </div>
 
-      {/* The phone sits on the start side (the right in Arabic), and under the text on small screens. */}
+      {/*
+        The phone sits on the start side (the right in Arabic), leaning a little to the right, and under the text
+        on small screens. The negative bottom margins hide the corner the tilt lifts off the panel's edge.
+      */}
       <div
         key={`screen-${selected}`}
         aria-hidden
@@ -214,13 +217,16 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
           <Phone
             src={screen.back}
             style={{ animationDelay: "350ms" }}
-            className="absolute start-0 bottom-0 w-48 origin-bottom animate-peek -rotate-6 rtl:rotate-6 sm:w-52 lg:w-56"
+            className="absolute start-0 -bottom-5 w-48 origin-bottom rotate-9 animate-peek sm:w-52 lg:w-56"
           />
         )}
         {screen && (
           <Phone
             src={screen.front}
-            className={cn("relative w-56 origin-bottom animate-rise sm:w-62 lg:w-68", screen.back && "ms-20")}
+            className={cn(
+              "relative -mb-3 w-56 origin-bottom rotate-3 animate-rise sm:w-62 lg:w-68",
+              screen.back && "ms-20",
+            )}
           />
         )}
       </div>
