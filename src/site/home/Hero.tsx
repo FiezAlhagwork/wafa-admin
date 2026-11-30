@@ -66,7 +66,7 @@ export async function Hero() {
             <Link
               href={{ pathname: "/", hash: "how" }}
               className={cn(
-                "inline-flex items-center gap-2 rounded-lg text-lg font-bold text-brand underline-offset-4 hover:underline",
+                "inline-flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-brand underline-offset-4 hover:underline",
                 focusRing,
               )}
             >

@@ -66,7 +66,6 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
 
   const current = items[selected] ?? items[0];
   if (!current) return null;
-  const CurrentIcon = icons[selected] ?? Palette;
   const photo = photos[selected] ?? photos[0];
   const nextIndex = (selected + 1) % items.length;
 
@@ -82,7 +81,7 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       data-reveal="end"
       style={{ "--reveal-delay": "200ms" } as CSSProperties}
       className={cn(
-        "relative isolate grid gap-8 rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:mt-36 sm:grid-cols-[auto_1fr] sm:px-9 sm:pt-11 lg:gap-16 lg:px-16 lg:pt-14",
+        "relative isolate grid grid-cols-1 gap-8 rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:mt-36 sm:grid-cols-[auto_1fr] sm:px-9 sm:pt-11 lg:gap-16 lg:px-16 lg:pt-14",
         // Faint dots, like the grid on a sheet of stamps.
         "bg-[radial-gradient(color-mix(in_oklab,var(--color-neutral-0)_9%,transparent)_1.6px,transparent_1.7px)] bg-size-[22px_22px]",
       )}
@@ -98,38 +97,14 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       </span>
 
       <div className="flex flex-col gap-6 sm:pb-9 lg:pb-14">
-        <div key={selected} aria-live={held ? "polite" : "off"} className="flex animate-enter flex-col items-start gap-4">
-          <span className="grid size-14 place-items-center rounded-full bg-amber text-ink">
-            <CurrentIcon aria-hidden weight="fill" className="size-7" />
-          </span>
-          <h4 className="text-2xl font-bold lg:text-3xl">
-            {current.title}
-            <svg
-              aria-hidden
-              viewBox="0 0 200 12"
-              preserveAspectRatio="none"
-              className="mt-2 block h-2.5 w-full fill-none stroke-amber stroke-[3.5]"
-            >
-              <path
-                d="M2 8 Q12 1 22 7 T42 7 T62 7 T82 7 T102 7 T122 7 T142 7 T162 7 T182 7 T198 7"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-          </h4>
-          <p className="max-w-md text-lg leading-8 text-neutral-0/80">{current.text}</p>
-          {current.points && (
-            <ul className="mt-1 grid gap-2.5">
-              {current.points.map((point) => (
-                <li key={point} className="flex items-center gap-2.5 text-base">
-                  <span className="grid size-5.5 shrink-0 place-items-center rounded-full bg-amber text-ink">
-                    <Check aria-hidden weight="bold" className="size-3.5" />
-                  </span>
-                  {point}
-                </li>
-              ))}
-            </ul>
-          )}
+        {/* Every feature's text takes the same cell (only the current one shows), so the panel keeps one height. */}
+        <div className="grid">
+          {items.map((item, index) => (
+            <FeatureText key={index} item={item} icon={icons[index] ?? Palette} className="invisible" hidden />
+          ))}
+          <div key={selected} aria-live={held ? "polite" : "off"} className="animate-enter [grid-area:1/1]">
+            <FeatureText item={current} icon={icons[selected] ?? Palette} />
+          </div>
         </div>
 
         {/* Where you are among the features, and a button to the next one. */}
@@ -142,7 +117,7 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
                 aria-label={item.title}
                 aria-current={index === selected}
                 onClick={() => setSelected(index)}
-                className={cn("grid h-6 place-items-center rounded-full px-0.75", focusRingOnBlue)}
+                className={cn("grid h-11 place-items-center rounded-full px-2 sm:h-6 sm:px-0.75", focusRingOnBlue)}
               >
                 <span
                   className={cn(
@@ -167,7 +142,7 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
             type="button"
             onClick={() => setSelected(nextIndex)}
             className={cn(
-              "ms-auto inline-flex items-center gap-2 rounded-full border border-neutral-0/30 bg-neutral-0/6 px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors hover:bg-neutral-0/12",
+              "ms-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-neutral-0/30 bg-neutral-0/6 px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors hover:bg-neutral-0/12",
               focusRingOnBlue,
             )}
           >
@@ -181,13 +156,16 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
         The hand and phone stand on the panel's bottom edge on the start side (the right in Arabic), the phone coming
         out over the panel's top edge. On small screens they sit under the text, inside the panel.
       */}
-      {/* The photo rises up from the panel's bottom edge, which clips it on the way (only at the bottom). */}
+      {/*
+        The photo rises up from the panel's bottom edge, which clips it on the way (only at the bottom).
+        On phones its box has one height for every photo, so the page doesn't jump when the feature changes.
+      */}
       {photo && (
         <div
           key={`photo-${selected}`}
           className={cn(
-            "mx-auto self-end [clip-path:inset(-100rem_-100rem_0_-100rem)] sm:order-first sm:-mt-32",
-            photo.wide ? "w-full max-w-93 sm:w-104 sm:max-w-none lg:w-122" : "w-64 sm:w-72 lg:w-84",
+            "mx-auto flex h-105 max-w-full items-end self-end sm:block sm:h-auto [clip-path:inset(-100rem_-100rem_0_-100rem)] sm:order-first sm:-mt-32",
+            photo.wide ? "w-93 sm:w-104 sm:max-w-none lg:w-122" : "w-64 sm:w-72 lg:w-84",
           )}
         >
           <Image
@@ -198,6 +176,45 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
             className="block w-full animate-rise"
           />
         </div>
+      )}
+    </div>
+  );
+}
+
+/** A feature's icon, title, text and points. A `hidden` one only takes up its space. */
+function FeatureText({ item, icon: FeatureIcon, className, hidden }: { item: Item; icon: Icon; className?: string; hidden?: boolean }) {
+  return (
+    <div aria-hidden={hidden} className={cn("flex flex-col items-start gap-4 [grid-area:1/1]", className)}>
+      <span className="grid size-14 place-items-center rounded-full bg-amber text-ink">
+        <FeatureIcon aria-hidden weight="fill" className="size-7" />
+      </span>
+      <h4 className="text-2xl font-bold lg:text-3xl">
+        {item.title}
+        <svg
+          aria-hidden
+          viewBox="0 0 200 12"
+          preserveAspectRatio="none"
+          className="mt-2 block h-2.5 w-full fill-none stroke-amber stroke-[3.5]"
+        >
+          <path
+            d="M2 8 Q12 1 22 7 T42 7 T62 7 T82 7 T102 7 T122 7 T142 7 T162 7 T182 7 T198 7"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      </h4>
+      <p className="max-w-md text-lg leading-8 text-neutral-0/80">{item.text}</p>
+      {item.points && (
+        <ul className="mt-1 grid gap-2.5">
+          {item.points.map((point) => (
+            <li key={point} className="flex items-center gap-2.5 text-base">
+              <span className="grid size-5.5 shrink-0 place-items-center rounded-full bg-amber text-ink">
+                <Check aria-hidden weight="bold" className="size-3.5" />
+              </span>
+              {point}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
