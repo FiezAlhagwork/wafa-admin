@@ -4,6 +4,7 @@ import type {
   AdminMerchantDetail,
   ExtendTrialBody,
   MerchantLink,
+  MerchantLookups,
   UpdateMerchantIdentityBody,
 } from "@/lib/api/types";
 import type { MerchantsQuery } from "./keys";
@@ -23,6 +24,12 @@ export async function listMerchants({ query, cursor }: { query: MerchantsQuery; 
 /** GET /admin/merchants/{id}: subscription, periods, the last 10 payments, cards and stats. */
 export async function getMerchant(id: number): Promise<AdminMerchantDetail> {
   const { data } = await api.get<{ data: AdminMerchantDetail }>(`/admin/merchants/${id}`);
+  return data.data;
+}
+
+/** GET /admin/lookups: governorates, business types and packages in the admin's order, inactive ones included. */
+export async function getMerchantLookups(): Promise<MerchantLookups> {
+  const { data } = await api.get<{ data: MerchantLookups }>("/admin/lookups");
   return data.data;
 }
 
