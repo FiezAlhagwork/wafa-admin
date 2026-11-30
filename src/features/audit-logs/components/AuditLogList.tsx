@@ -17,7 +17,7 @@ import {
 import type { AuditLogEntry } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDate, formatRelativeDays, formatTime } from "@/lib/format";
-import { actionLabel, actionTone, changeSummary, subjectName } from "../labels";
+import { actionLabel, actionTone, changeSummary, subjectName, subjectRef, subjectTitle } from "../labels";
 
 type ListProps = { entries: AuditLogEntry[]; onOpen: (entry: AuditLogEntry) => void };
 
@@ -46,6 +46,19 @@ export function AuditAction({ action }: { action: string }) {
   const label = actionLabel(action);
   return (
     <Badge tone={actionTone(action)}>{label === action ? <Latin className="font-bold">{action}</Latin> : label}</Badge>
+  );
+}
+
+/** On what: the record's name, its kind and number under it ("كافيه الياسمين" / "تاجر #101"). Only the number without a name. */
+function AuditSubject({ entry }: { entry: AuditLogEntry }) {
+  const title = subjectTitle(entry);
+  if (!title) return <span className="text-fg-muted">—</span>;
+  const ref = entry.subject_label ? subjectRef(entry) : null;
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="truncate font-medium text-fg">{title}</span>
+      {ref && <span className="text-xs text-fg-muted">{ref}</span>}
+    </span>
   );
 }
 
@@ -96,7 +109,9 @@ export function AuditLogTable({ entries, onOpen }: ListProps) {
               <TableCell className={cell}>
                 <AuditAction action={entry.action} />
               </TableCell>
-              <TableCell className={cn(cell, "whitespace-nowrap")}>{subjectName(entry) ?? <span className="text-fg-muted">—</span>}</TableCell>
+              <TableCell className={cn(cell, "max-w-48 whitespace-nowrap")}>
+                <AuditSubject entry={entry} />
+              </TableCell>
               <TableCell className={cn(cell, "max-w-72")}>
                 {summary ? (
                   <span className="line-clamp-2 text-sm text-fg-muted" title={summary}>
