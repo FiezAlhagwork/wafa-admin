@@ -181,17 +181,24 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
         The hand and phone stand on the panel's bottom edge on the start side (the right in Arabic), the phone coming
         out over the panel's top edge. On small screens they sit under the text, inside the panel.
       */}
+      {/* The photo rises up from the panel's bottom edge, which clips it on the way (only at the bottom). */}
       {photo && (
-        <Image
+        <div
           key={`photo-${selected}`}
-          src={photo.src}
-          alt=""
-          aria-hidden
-          sizes={photo.wide ? "(min-width: 1024px) 35rem, 29rem" : "(min-width: 1024px) 24rem, 20rem"}
           className={cn(
-            "mx-auto animate-enter self-end sm:order-first sm:-mt-40",
+            "mx-auto self-end [clip-path:inset(-100rem_-100rem_0_-100rem)] sm:order-first sm:-mt-40",
             photo.wide ? "w-full max-w-104 sm:w-116 sm:max-w-none lg:w-139" : "w-72 sm:w-80 lg:w-96",
           )}
+        >
+          <Image
+            src={photo.src}
+            alt=""
+            aria-hidden
+            sizes={photo.wide ? "(min-width: 1024px) 35rem, 29rem" : "(min-width: 1024px) 24rem, 20rem"}
+            className="block w-full animate-rise"
+          />
+        </div>
+      )}
         />
       )}
     </div>
