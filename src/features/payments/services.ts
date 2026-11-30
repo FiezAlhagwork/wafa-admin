@@ -1,23 +1,26 @@
 import { api } from "@/lib/api/client";
-import type { AdminPayment, PaymentRejectionReason, PaymentStatus } from "@/lib/api/types";
+import type { AdminPayment, ListPaymentsQuery, PaymentRejectionReason } from "@/lib/api/types";
 
 const PAGE_SIZE = 20;
 
 export type PaymentsPage = { payments: AdminPayment[]; nextCursor: string | null };
 
-/** GET /admin/payments: PENDING comes oldest first, the rest newest first. `next_cursor: null` = the end. */
+/**
+ * GET /admin/payments: PENDING comes oldest first, the rest newest first. `next_cursor: null` = the end. Every filter
+ * (search, overdue, duplicate reference, one exact reference) is applied by the server, together.
+ */
 export async function listPayments({
-  status,
+  query,
   cursor,
   limit = PAGE_SIZE,
 }: {
-  status: PaymentStatus;
+  query: ListPaymentsQuery;
   cursor?: string;
   /** How many the server returns (the home page asks for a few). */
   limit?: number;
 }): Promise<PaymentsPage> {
   const { data } = await api.get<{ data: AdminPayment[]; meta: { next_cursor: string | null } }>("/admin/payments", {
-    params: { status, cursor, limit },
+    params: { ...query, cursor, limit },
   });
   return { payments: data.data, nextCursor: data.meta.next_cursor };
 }

@@ -4,14 +4,14 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { financeKeys } from "@/features/finance/keys";
 import { merchantsKeys } from "@/features/merchants/keys";
 import { overviewKeys } from "@/features/overview/keys";
-import type { AdminPayment, PaymentStatus } from "@/lib/api/types";
+import type { AdminPayment, ListPaymentsQuery } from "@/lib/api/types";
 import { paymentsKeys } from "./keys";
 import { approvePayment, getPayment, listPayments, rejectPayment } from "./services";
 
-export function usePayments(status: PaymentStatus) {
+export function usePayments(query: ListPaymentsQuery) {
   return useInfiniteQuery({
-    queryKey: paymentsKeys.list(status),
-    queryFn: ({ pageParam }) => listPayments({ status, cursor: pageParam }),
+    queryKey: paymentsKeys.list(query),
+    queryFn: ({ pageParam }) => listPayments({ query, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
@@ -20,8 +20,20 @@ export function usePayments(status: PaymentStatus) {
 /** The first few of the queue, oldest first, asked from the server with `limit` (nothing is cut in the browser). */
 export function usePendingPreview(limit: number) {
   return useQuery({
-    queryKey: paymentsKeys.preview("PENDING", limit),
-    queryFn: () => listPayments({ status: "PENDING", limit }),
+    queryKey: paymentsKeys.preview(limit),
+    queryFn: () => listPayments({ query: { status: "PENDING" }, limit }),
+  });
+}
+
+/**
+ * The payments sharing a reference, any status, newest first (`?reference=`). Asked only for a payment flagged
+ * `duplicate_reference`; the first page is enough to compare (a reference is rarely used more than twice).
+ */
+export function useSameReference(reference: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: paymentsKeys.sameReference(reference ?? ""),
+    queryFn: () => listPayments({ query: { reference: reference ?? "" } }),
+    enabled: enabled && !!reference,
   });
 }
 
