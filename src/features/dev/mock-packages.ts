@@ -3,9 +3,11 @@
 
 import type { AdminPackage, CreatePackageBody, PackageDuration, UpdatePackageBody } from "@/lib/api/types";
 
+// `merchants_count` matches the merchants mock: the ones whose current or last period is on the package
 const seeds: AdminPackage[] = [
   {
     id: 1,
+    merchants_count: 5,
     name: "الأساسية",
     cards_limit: 1,
     weekly_campaigns_limit: 0,
@@ -19,6 +21,7 @@ const seeds: AdminPackage[] = [
   },
   {
     id: 2,
+    merchants_count: 3,
     name: "المتوسطة",
     cards_limit: 2,
     weekly_campaigns_limit: 2,
@@ -32,6 +35,7 @@ const seeds: AdminPackage[] = [
   },
   {
     id: 3,
+    merchants_count: 3,
     name: "المتقدمة",
     cards_limit: 5,
     weekly_campaigns_limit: 5,
@@ -44,6 +48,7 @@ const seeds: AdminPackage[] = [
   },
   {
     id: 4,
+    merchants_count: 0,
     name: "القديمة",
     cards_limit: 3,
     weekly_campaigns_limit: 1,
@@ -112,8 +117,9 @@ export function createPackageStore() {
         cards_limit: body.cards_limit,
         weekly_campaigns_limit: body.weekly_campaigns_limit,
         is_active: body.is_active ?? true,
-        // The real default is not documented yet (asked in Notion A10); 0 here, so a new package may come first
-        sort_order: body.sort_order ?? 0,
+        // Without one, the server puts it last (highest sort_order + 1)
+        sort_order: body.sort_order ?? Math.max(...packages.map((item) => item.sort_order)) + 1,
+        merchants_count: 0,
         prices: [],
       };
       applyPrices(created, body.prices);

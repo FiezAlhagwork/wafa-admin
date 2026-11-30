@@ -41,11 +41,12 @@ export function createDeletionStore() {
   const nextId = () => Math.max(0, ...requests.map((item) => item.id)) + 1;
 
   return {
-    /** Newest first, with the same two optional filters as the server. */
-    list: (params: Record<string, string | undefined>) =>
+    /** Newest first, with the server's optional filters (`new=1`: asked in the last 7 days, any status). */
+    list: (params: Record<string, string | number | undefined>) =>
       requests
         .filter((item) => (params.status ? item.status === params.status : true))
         .filter((item) => (params.subject_type ? item.subject_type === params.subject_type : true))
+        .filter((item) => (Number(params.new) === 1 ? Date.now() - Date.parse(item.requested_at) <= 7 * 86_400_000 : true))
         .sort((a, b) => Date.parse(b.requested_at) - Date.parse(a.requested_at)),
 
     /** The waiting period starts now and ends in 30 days. */

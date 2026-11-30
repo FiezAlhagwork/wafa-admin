@@ -13,8 +13,8 @@ export type MerchantSeed = {
   owner: string | null;
   email: string | null;
   phone: string | null;
-  /** `null` = still registering. DELETED is in the backend guide but not in the generated type. */
-  status: AdminMerchant["status"] | "DELETED";
+  /** `null` = still registering. */
+  status: AdminMerchant["status"];
   step: AdminMerchant["registration_step"];
   packageName: string | null;
   endsInDays: number | null;
@@ -45,6 +45,15 @@ const noLinks = { instagram_url: null, facebook_url: null, maps_url: null };
 export const businessTypes: AdminLookup[] = [
   "كافيه", "مخبز", "صالون", "مطعم", "عيادة", "متجر", "مكتبة", "حلويات", "نادي رياضي", "بقالة", "مطبعة", "ألعاب أطفال",
 ].map((name, index) => ({ id: index + 1, name, sort_order: index + 1, is_active: name !== "ألعاب أطفال" }));
+
+/** The governorates as `GET /admin/lookups` sends them (one inactive, to show how the filter marks it). */
+export const governorates = ["دمشق", "حلب", "حمص", "حماة", "اللاذقية", "طرطوس", "دير الزور", "ريف دمشق"].map((name, index) => ({
+  id: index + 1,
+  name,
+  is_active: name !== "ريف دمشق",
+}));
+
+const governorateOf = (name: string) => governorates.find((item) => item.name === name) ?? { id: 0, name };
 
 const typeOf = (name: string) => businessTypes.find((type) => type.name === name) ?? { id: 0, name };
 
@@ -85,7 +94,7 @@ export const toMerchant = (seed: MerchantSeed) => ({
   contact_phone: seed.phone && seed.id % 2 === 0 ? "+963112223344" : null,
   logo_url: null,
   business_type: { id: typeOf(seed.type).id, name: seed.type },
-  governorate: { id: 1, name: seed.governorate },
+  governorate: { id: governorateOf(seed.governorate).id, name: seed.governorate },
   status: seed.status,
   registration_step: seed.step,
   package: seed.packageName ? packageOf(seed.packageName) : null,
@@ -182,6 +191,14 @@ export function filterMerchantSeeds(store: MerchantSeed[], params: Record<string
     .filter((seed) => (params.status ? seed.status === params.status : true))
     .filter((seed) => (params.registration_step ? seed.status === null && seed.step === params.registration_step : true))
     .filter((seed) => (params.trial_ending === "week" ? seed.status === "TRIAL" && seed.endsInDays !== null && seed.endsInDays <= 7 : true))
+    .filter((seed) => (params.governorate_id ? governorateOf(seed.governorate).id === Number(params.governorate_id) : true))
+    .filter((seed) => (params.business_type_id ? typeOf(seed.type).id === Number(params.business_type_id) : true))
+    // The package whose limits apply now: none for a deleted merchant or one still registering (no period yet)
+    .filter((seed) =>
+      params.package_id
+        ? seed.status !== null && seed.status !== "DELETED" && !!seed.packageName && packageOf(seed.packageName).id === Number(params.package_id)
+        : true,
+    )
     .filter((seed) => (q === null ? true : [seed.name, seed.email ?? "", seed.phone ?? ""].some((field) => field.toLowerCase().includes(q))))
     .sort((a, b) => a.registeredDaysAgo - b.registeredDaysAgo);
 }

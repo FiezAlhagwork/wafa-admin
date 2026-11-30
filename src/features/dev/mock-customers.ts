@@ -46,6 +46,27 @@ const customerSeeds: CustomerSeed[] = [
     campaigns_muted: true,
     created_at: daysAgo(9),
   },
+  // More customers for the super admin's full list (no cycles: their pages show none)
+  ...(
+    [
+      [503, "يوسف الخطيب", "+963955111222", 2, 30],
+      [504, "رنا العلي", "+963966222333", 5, 45],
+      [505, null, "+963977333444", 7, 7],
+      [506, "مازن درويش", "+963988444555", 12, 80],
+      [507, "لمى حداد", "+963999555666", 20, 200],
+    ] as const
+  ).map(([id, name, phone, active, joined]) => ({
+    id,
+    name,
+    phone,
+    phone_masked: `0${phone.slice(4, 7)}***${phone.slice(-3)}`,
+    birthdate: null,
+    registered: name !== null,
+    registered_at: name === null ? null : daysAgo(joined),
+    last_activity_at: daysAgo(active),
+    campaigns_muted: false,
+    created_at: daysAgo(joined),
+  })),
 ];
 
 const cycleSeeds = (): CycleSeed[] => [
@@ -192,6 +213,14 @@ export function createCustomerStore() {
       return seed ? toCustomer(seed, true) : null;
     },
     phoneOf: (id: number) => customers.find((item) => item.id === id)?.phone ?? null,
+    /** The super admin's list: newest first, `q` a part of the name (2 characters or more). */
+    list: (q: string) => {
+      const text = q.trim();
+      return customers
+        .filter((seed) => (text.length >= 2 ? !!seed.name?.includes(text) : true))
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+        .map((seed) => toCustomer(seed, false));
+    },
     /** Deleted at once, like the server: the customer and their cycles are gone. */
     remove: (id: number) => {
       const index = customers.findIndex((item) => item.id === id);
