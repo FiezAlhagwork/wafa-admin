@@ -207,25 +207,25 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
 
       {/*
         The whole phone sits on the start side (the right in Arabic), its top coming out over the panel's top edge,
-        and floats up and down gently. On small screens it sits under the text, inside the panel.
+        turned a little in 3D like a product shot. On small screens it sits under the text, inside the panel.
       */}
       <div
         key={`screen-${selected}`}
         aria-hidden
-        className="relative isolate mx-auto mb-7 flex animate-float items-end self-end sm:order-first sm:-mt-40 sm:mb-9 lg:mb-14"
+        className="relative isolate mx-auto mb-7 flex items-end self-end sm:order-first sm:-mt-40 sm:mb-9 lg:mb-14"
       >
         {screen?.back && (
           <Phone
             src={screen.back}
             style={{ animationDelay: "350ms" }}
-            className="absolute start-0 bottom-4 w-44 origin-bottom rotate-6 animate-peek sm:w-48 lg:w-52"
+            className="absolute start-0 bottom-4 w-44 origin-bottom transform-[perspective(1000px)_rotateY(-18deg)_rotateX(6deg)_rotateZ(3deg)] animate-peek sm:w-48 lg:w-52"
           />
         )}
         {screen && (
           <Phone
             src={screen.front}
             className={cn(
-              "relative w-56 animate-rise sm:w-60 lg:w-64",
+              "relative w-56 origin-bottom transform-[perspective(1000px)_rotateY(-18deg)_rotateX(6deg)_rotateZ(3deg)] animate-rise sm:w-60 lg:w-64",
               screen.back && "ms-20",
             )}
           />
