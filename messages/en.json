@@ -6,11 +6,13 @@
     "switchLocaleLabel": "اعرض هذه الصفحة بالعربية",
     "nav": {
       "label": "Main navigation",
+      "home": "Home",
       "features": "Features",
       "how": "How it works",
       "pricing": "Pricing",
       "faq": "FAQ",
       "openMenu": "Open menu",
+      "download": "Download the app",
       "closeMenu": "Close menu"
     },
     "footer": {
@@ -31,57 +33,19 @@
       "description": "Wafa turns the paper stamp card into a card on your customer's phone: they collect stamps by showing their code and get their reward from your shop. Free for customers, with a free trial for merchants."
     },
     "hero": {
+      "badgeNew": "New",
+      "badge": "Loyalty cards, now digital",
       "title": "Give your customers a reason to come back",
-      "lead": "A digital stamp card for your shop, with your colour, icon and reward, on your customer's phone. They get a stamp on every visit by showing their code, and collect the reward when the card is full.",
-      "pickerLabel": "Try a card for your kind of shop",
-      "downloadCta": "Get the app",
+      "lead": "A digital stamp card for your shop, with your colour, icon and reward, on your customer's phone.",
+      "joinCta": "Join as a merchant",
+      "joinMessage": "Hi, I'd like to join Wafa as a merchant",
       "howCta": "How it works",
-      "stores": "The customer app is on",
-      "card": {
-        "label": "Example {shop} card in the Wafa app: {filled} of {total} stamps.",
-        "of": "of {total} stamps",
-        "city": "Damascus",
-        "pill": "{count} more stamps to your reward",
-        "gift": "Reward"
-      },
-      "cards": [
-        {
-          "key": "cafe",
-          "label": "Café",
-          "shop": "Jasmine Café",
-          "type": "Coffee card",
-          "reward": "a free coffee",
-          "total": 10,
-          "filled": 7
-        },
-        {
-          "key": "bakery",
-          "label": "Bakery",
-          "shop": "Sanabel Bakery",
-          "type": "Pastry card",
-          "reward": "a free box of pastries",
-          "total": 8,
-          "filled": 5
-        },
-        {
-          "key": "salon",
-          "label": "Barber",
-          "shop": "Elegance Barber",
-          "type": "Haircut card",
-          "reward": "a free haircut",
-          "total": 6,
-          "filled": 3
-        },
-        {
-          "key": "restaurant",
-          "label": "Restaurant",
-          "shop": "Beit Shami",
-          "type": "Meal card",
-          "reward": "a free meal",
-          "total": 10,
-          "filled": 3
-        }
-      ]
+      "points": [
+        "Free for your customers",
+        "No paper, no stamps to lose",
+        "On Android and iPhone"
+      ],
+      "stores": "Customer app:"
     },
     "about": {
       "eyebrow": "What is Wafa?",
@@ -123,46 +87,39 @@
       "lead": "Two apps that work together: a merchant app to run cards and customers, and a free customer app to collect stamps.",
       "merchants": {
         "title": "For merchants",
+        "next": "Next: {title}",
         "items": [
           {
             "title": "Cards in your style",
-            "text": "Choose the number of stamps, the reward, the colour and the icon, and publish more than one card for your shop."
+            "text": "Choose the number of stamps, the reward, the colour and the icon, and publish more than one card for your shop.",
+            "points": ["As many stamps as you want", "A reward and terms in your words", "An icon from a ready library"]
           },
           {
             "title": "A stamp in one scan",
-            "text": "Scan the customer's code and add a stamp in seconds, or add it by phone number before they install the app."
+            "text": "Scan the customer's code and add a stamp in seconds, or add it by phone number before they install the app.",
+            "points": ["The customer's code renews itself", "The customer's screen brightens on its own", "Pick the card before scanning"]
           },
           {
             "title": "Offers that reach your customers",
-            "text": "Send a text campaign that arrives as a notification, only to people who hold your card."
+            "text": "Send a text campaign that arrives as a notification, only to people who hold your card.",
+            "points": ["A title and a short text", "Reaches all your registered customers", "A set number of campaigns a week"]
           },
           {
             "title": "Birthday wishes",
-            "text": "See which of your customers have a birthday today, and send them your wishes yourself."
+            "text": "See which of your customers have a birthday today, and send them your wishes yourself.",
+            "points": ["Today's birthdays in a list", "Your own message, and a gift if you like", "Preview the notification first"]
           },
           {
             "title": "Stats and customers",
-            "text": "Follow stamps, rewards and your customer list, so you know who keeps coming back."
+            "text": "Follow stamps, rewards and your customer list, so you know who keeps coming back.",
+            "points": ["Stamps today and this week", "Rewards ready and handed over", "For the last 7 or 30 days"]
           },
           {
             "title": "Your shop in the directory",
-            "text": "Your shop appears with its logo, cover and cards to every customer app user."
+            "text": "Your shop appears with its logo, cover and cards to every customer app user.",
+            "points": ["Your shop's name, type and address", "How many cards you have", "Search by name, governorate and type"]
           }
-        ],
-        "visuals": {
-          "stamp": "Stamp 4 of 6",
-          "campaignLabel": "A notification on your customer's phone",
-          "campaignText": "Today's offer: two stamps with every order",
-          "birthdayMonth": "November",
-          "birthdayDay": "24",
-          "birthdayBadge": "3 birthdays today",
-          "statsStamps": "84",
-          "statsStampsLabel": "stamps this month",
-          "statsRewards": "12",
-          "statsRewardsLabel": "rewards redeemed",
-          "shopName": "Yasmine Café",
-          "shopMeta": "Café · Damascus"
-        }
+        ]
       },
       "customers": {
         "headline": "A free app, with all your cards in one place",

@@ -47,11 +47,13 @@ export function NavLinks({ links, variant, onNavigate }: NavLinksProps) {
         onClick={onNavigate}
         className={cn(
           "font-medium transition-colors",
-          // The bar sits on the blue header (light links, amber on hover); the menu panel is a light surface.
+          // The bar sits on the blue header pill; the menu panel is a light surface.
           variant === "bar"
             ? cn(
-                "rounded-lg px-4 py-2.5 text-base hover:text-amber",
-                isActive ? "text-amber" : "text-neutral-200",
+                // Light links on the blue pill; the current section gets a small amber dot under it, like a stamp.
+                "relative rounded-full px-4 py-2.5 text-base transition-colors",
+                "after:absolute after:inset-x-0 after:bottom-0.5 after:mx-auto after:size-1.5 after:rounded-full after:bg-amber after:transition-opacity",
+                isActive ? "text-neutral-0 after:opacity-100" : "text-neutral-0/75 hover:text-neutral-0 after:opacity-0",
                 focusRingOnBlue,
               )
             : cn(
