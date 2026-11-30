@@ -9,6 +9,7 @@ import { toastActionError } from "@/lib/api/action-errors";
 import { toApiError } from "@/lib/api/errors";
 import { FALLBACK_FIELD_MESSAGE, fieldRuleMessages } from "@/lib/api/error-messages";
 import type { AdminPackage, PackageDuration } from "@/lib/api/types";
+import { formatNumber } from "@/lib/format";
 import { useCreatePackage, useUpdatePackage } from "../hooks";
 import { pendingChanges, priceText, toCreateBody, toUpdateBody } from "../body";
 import { durationLabels, durations } from "../labels";
@@ -205,8 +206,12 @@ export function PackageFormDialog({ target, onClose }: PackageFormDialogProps) {
           </div>
         </fieldset>
 
-        {changes?.limits && (
-          <Notice tone="warning">تغيير الحدود يطبَّق فوراً على كل التجار المشتركين بهذه الباقة.</Notice>
+        {changes?.limits && pkg && (
+          <Notice tone={pkg.merchants_count > 0 ? "warning" : undefined}>
+            {pkg.merchants_count > 0
+              ? `تغيير الحدود يطبَّق فوراً على ${formatNumber(pkg.merchants_count)} تاجر على هذه الباقة.`
+              : "لا يوجد تجار على هذه الباقة حالياً، فلا يتأثر أحد بتغيير الحدود."}
+          </Notice>
         )}
         {changes?.prices && <Notice>السعر الجديد يطبَّق على الدفعات القادمة فقط، والدفعات المرسلة تبقى بسعرها.</Notice>}
 

@@ -1,9 +1,11 @@
 "use client";
 
-import { CaretLeft, Megaphone, Package, Stack } from "@phosphor-icons/react";
+import Link from "next/link";
+import { CaretLeft, Megaphone, Package, Stack, Storefront } from "@phosphor-icons/react";
 import { Badge, IconTile, MetaPill, Skeleton } from "@/components/ui";
+import { usePermission } from "@/lib/auth/can";
 import { cn } from "@/lib/cn";
-import { formatUsd } from "@/lib/format";
+import { formatNumber, formatUsd } from "@/lib/format";
 import type { AdminPackage } from "@/lib/api/types";
 import { campaignsLimitLabel, cardsLimitLabel, durationLabels, durations } from "../labels";
 
@@ -11,6 +13,8 @@ type PackageCardProps = { pkg: AdminPackage; onOpen: (pkg: AdminPackage) => void
 
 /** A package as the merchant buys it: its limits and the price of each duration. The whole card opens the edit. */
 export function PackageCard({ pkg, onOpen }: PackageCardProps) {
+  const canSeeMerchants = usePermission("view-merchants-and-customers");
+  const merchants = `${formatNumber(pkg.merchants_count)} تاجر`;
   return (
     <li
       className={cn(
@@ -44,6 +48,19 @@ export function PackageCard({ pkg, onOpen }: PackageCardProps) {
         <div className="flex flex-wrap gap-2">
           <MetaPill icon={<Stack />}>{cardsLimitLabel(pkg.cards_limit)}</MetaPill>
           <MetaPill icon={<Megaphone />}>{campaignsLimitLabel(pkg.weekly_campaigns_limit)}</MetaPill>
+          {/* The merchants its limits apply to now: a link to them (above the card's button, so it takes its own clicks) */}
+          {canSeeMerchants && pkg.merchants_count > 0 ? (
+            <Link
+              href={`/admin/merchants?package_id=${pkg.id}`}
+              aria-label={`${merchants} على باقة ${pkg.name}`}
+              className="pointer-events-auto relative inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-[13.5px] font-medium text-brand outline-none transition-colors hover:bg-brand/12 focus-visible:ring-2 focus-visible:ring-focus [&>svg]:size-4"
+            >
+              <Storefront aria-hidden />
+              {merchants}
+            </Link>
+          ) : (
+            <MetaPill icon={<Storefront />}>{pkg.merchants_count > 0 ? merchants : "لا تجار عليها"}</MetaPill>
+          )}
         </div>
 
         <dl className="flex flex-col divide-y divide-divider border-t border-divider">
