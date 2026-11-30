@@ -29,9 +29,17 @@ const icons: Icon[] = [Palette, QrCode, Megaphone, Cake, ChartLineUp, Storefront
 
 /**
  * One photo per item, in the same order: a hand holding the phone with that feature's screen from the merchant app
- * (the hero's photo, with the screen swapped). The names and numbers in the screens are samples, not live data.
+ * (the hero's photo, with the screen swapped). The scan photo is wider: the customer's phone with their code stands
+ * beside the merchant's scanner. The names and numbers in the screens are samples, not live data.
  */
-const photos: StaticImageData[] = [handCard, handScan, handCampaign, handBirthday, handStats, handDirectory];
+const photos: { src: StaticImageData; wide?: boolean }[] = [
+  { src: handCard },
+  { src: handScan, wide: true },
+  { src: handCampaign },
+  { src: handBirthday },
+  { src: handStats },
+  { src: handDirectory },
+];
 
 /** One panel for the merchant features, one at a time: the segments and the next button move between them. */
 type Labels = { next: string };
@@ -176,11 +184,14 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       {photo && (
         <Image
           key={`photo-${selected}`}
-          src={photo}
+          src={photo.src}
           alt=""
           aria-hidden
-          sizes="(min-width: 1024px) 24rem, 20rem"
-          className="mx-auto w-72 animate-enter self-end sm:order-first sm:-mt-40 sm:w-80 lg:w-96"
+          sizes={photo.wide ? "(min-width: 1024px) 35rem, 29rem" : "(min-width: 1024px) 24rem, 20rem"}
+          className={cn(
+            "mx-auto animate-enter self-end sm:order-first sm:-mt-40",
+            photo.wide ? "w-full max-w-104 sm:w-116 sm:max-w-none lg:w-139" : "w-72 sm:w-80 lg:w-96",
+          )}
         />
       )}
     </div>
