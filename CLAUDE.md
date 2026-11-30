@@ -2,7 +2,7 @@
 
 One Next.js project with two completely separate parts for the "Wafa" (وفاء) loyalty-card platform:
 
-1. **Website** (`/`, `/en`): the public marketing site. Merchants learn about the platform and download the apps. Arabic + English, Server Components, SEO. **No API calls except the public pricing (`GET /public/pricing`, see "Website pricing"), no sign-in.**
+1. **Website** (`/`, `/en`): the public marketing site. Merchants learn about the platform and download the apps. Arabic + English, Server Components, SEO. **No API calls except the four public endpoints in "Website API" (prices and the waitlist), no sign-in.**
 2. **Admin dashboard** (`/admin`): the internal dashboard used only by the platform team (4 roles), not by merchants or customers. Arabic only, client-side behind Clerk.
 
 The two parts share only the design tokens (`styles/globals.css`), the font and `components/ui`. Nothing in the website imports from `features/`, `lib/api/` or `lib/auth/`, and nothing in the dashboard imports from `site/`.
@@ -91,7 +91,7 @@ src/
 │   ├── request.ts
 │   └── navigation.ts            # Link, redirect, usePathname aware of the locale
 │
-├── site/                        # Website sections and components (Hero, Features, Download...)
+├── site/                        # Website sections and components (Hero, Features, Download...); pricing/ and waitlist/ call the public API
 │
 ├── features/                    # One folder per feature: its screens, components and requests
 │   └── merchants/
@@ -189,14 +189,22 @@ api.interceptors.request.use(async (config) => {
 
 ---
 
-## Website pricing
+## Website API
 
-The one exception to "the website makes no API calls" (owner's decision, 2026-11-26): the packages and prices come from `GET /public/pricing`, so the site always shows what the merchant app shows. Everything else on the site stays static.
+The website calls only these four public endpoints (owner's decisions: pricing on 2026-11-26, the waitlist on 2026-11-30). No sign-in, no auth header. Everything else on the site stays static.
 
-- **On the server only:** a Server Component calls it with plain `fetch` and `next: { revalidate: 300 }` (the backend sends `Cache-Control: max-age=300`). The browser never calls the API.
-- **URL:** `${NEXT_PUBLIC_API_URL}/api/v1/public/pricing`. No axios, no Clerk, no auth header.
-- **Code lives in `src/site/pricing/`:** a small service and its own hand-written type. Still nothing from `lib/api` (not even types): the two parts stay separate.
-- **Failure never breaks the page:** without a response, the section shows no prices and keeps the download links.
+| Endpoint | Called from | For |
+|---|---|---|
+| `GET /public/pricing` | Server Component, `next: { revalidate: 300 }` | Packages and prices, the same as the merchant app shows |
+| `GET /public/lookups` | Server Component, `next: { revalidate: 300 }` | Governorates and business types for the waitlist form |
+| `GET /public/waitlist/count` | Server Component, `next: { revalidate: 60 }` | How many shops are waiting for the launch |
+| `POST /public/waitlist` | **The browser**, plain `fetch` | Joining the waitlist |
+
+- **URLs:** `${NEXT_PUBLIC_API_URL}/api/v1/public/...`. Plain `fetch`: no axios, no Clerk.
+- **The sign-up is sent from the browser, not through the Next server:** the backend limits it to 10 tries an hour per IP, and through our server every visitor would share one IP. So the site's origin must be in the backend's `FRONTEND_URLS` (CORS). The GET requests stay on the server.
+- **Code lives in `src/site/pricing/` and `src/site/waitlist/`:** each a small service and its own hand-written types. Still nothing from `lib/api` (not even types): the two parts stay separate.
+- **The waitlist form:** the hidden `website` field (honeypot) stays empty and hidden from people and screen readers. A number already on the list answers `200` like a new one, so there is no "already registered" error. `422` shows field errors, `429` a "try again later"; all text from `messages/*.json`.
+- **Failure never breaks the page:** without prices the section keeps the download links; without lookups the form says it cannot load; without the count, the count is left out.
 - **Amounts are display only:** USD and SYP shown separately, never added or computed.
 
 ---
@@ -375,7 +383,7 @@ The dashboard comes first; the website is built after it.
 
 ## Forbidden
 
-- Any API call from the website other than `GET /public/pricing` (see "Website pricing").
+- Any API call from the website outside the four `/public/*` endpoints in "Website API".
 - Website imports from `features/`, `lib/api/` or `lib/auth/`; dashboard imports from `site/`.
 - Hardcoded text in the website (use `messages/*.json`); next-intl in the dashboard.
 - An `app/layout.tsx` at the top level.
