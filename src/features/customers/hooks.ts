@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { merchantsKeys } from "@/features/merchants/keys";
 import { overviewKeys } from "@/features/overview/keys";
 import type { AdminCustomer } from "@/lib/api/types";
@@ -10,6 +10,7 @@ import {
   findCustomer,
   getCardCycle,
   getCustomer,
+  listCustomers,
   revealCustomerPhone,
   updateCustomerBirthdate,
 } from "./services";
@@ -22,6 +23,20 @@ export function useCustomerSearch(phone: string | null) {
     enabled: phone !== null,
     // The key holds the full number: dropped as soon as the search screen is gone
     gcTime: 0,
+  });
+}
+
+/** The full list, for `browse-customers` only: `enabled: false` for the other roles (the server answers 403). */
+export function useCustomers(q: string, { enabled }: { enabled: boolean }) {
+  const text = q.trim().length >= 2 ? q.trim() : "";
+  return useInfiniteQuery({
+    queryKey: customersKeys.list(text),
+    queryFn: ({ pageParam }) => listCustomers({ q: text, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    // While a new search loads, the previous list stays (dimmed) instead of flashing skeletons
+    placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
