@@ -1,3 +1,4 @@
+import { DownloadSimple } from "@phosphor-icons/react/ssr";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -21,8 +22,9 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
   const links = siteNav.map((section) => ({ section, label: t(`nav.${section}`) }));
 
   return (
-    // The header floats: a brand-blue box (white logo and links) the width of the content, a little below the top edge.
-    // The page stays visible around it and scrolls behind it, so only the box takes clicks.
+    // The header floats a little below the top edge as one brand-blue pill: the logo in a white circle at the
+    // start, the section links in the middle, and the download button as an amber pill at the end.
+    // The page stays visible around it and scrolls behind it, so only the pill takes clicks.
     // It slides away while scrolling down and comes back on the way up (AutoHideHeader).
     <AutoHideHeader className="pointer-events-none sticky top-0 z-20 px-3 pt-3 sm:px-6 sm:pt-5 print:static print:p-0">
       <a
@@ -31,54 +33,67 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
       >
         {t("skipToContent")}
       </a>
-      <div className="pointer-events-auto relative mx-auto max-w-6xl rounded-2xl bg-brand text-neutral-0 shadow-popup print:rounded-none print:shadow-none">
-        <div className="flex h-20 items-center gap-4 px-5 sm:px-8">
-          {/*
-            The transparent logo, painted with two masks of the same image: all of it white, then the two dots
-            (the bottom-left corner of the image, which the clip cuts out) amber on top.
-          */}
-          <Link href="/" aria-label={t("brand")} className={cn("flex shrink-0 items-center rounded-2xl", focusRingOnBlue)}>
-            <span aria-hidden className="relative block size-11 sm:size-12">
-              <span
-                className="absolute inset-0 bg-neutral-0 mask-contain mask-center mask-no-repeat print:bg-brand"
-                style={{ maskImage: "url(/brand/wafa-logo.png)", WebkitMaskImage: "url(/brand/wafa-logo.png)" }}
-              />
-              <span
-                className="absolute inset-0 bg-amber mask-contain mask-center mask-no-repeat print:bg-brand"
-                style={{
-                  maskImage: "url(/brand/wafa-logo.png)",
-                  WebkitMaskImage: "url(/brand/wafa-logo.png)",
-                  clipPath: "inset(80% 64% 0 0)",
-                }}
-              />
-            </span>
+      <div className="pointer-events-auto relative mx-auto flex max-w-5xl items-center gap-3 rounded-full bg-brand p-2 text-neutral-0 shadow-popup sm:gap-4 print:bg-transparent print:shadow-none">
+        {/*
+          The transparent logo in a white circle, painted with two masks of the same image: all of it brand blue,
+          then the two dots (the bottom-left corner of the image, which the clip cuts out) amber on top.
+        */}
+        <Link
+          href="/"
+          aria-label={t("brand")}
+          className={cn("grid size-12 shrink-0 place-items-center rounded-full bg-neutral-0 sm:size-14", focusRingOnBlue)}
+        >
+          <span aria-hidden className="relative block size-8 sm:size-9">
+            <span
+              className="absolute inset-0 bg-brand mask-contain mask-center mask-no-repeat"
+              style={{ maskImage: "url(/brand/wafa-logo.png)", WebkitMaskImage: "url(/brand/wafa-logo.png)" }}
+            />
+            <span
+              className="absolute inset-0 bg-amber mask-contain mask-center mask-no-repeat print:bg-brand"
+              style={{
+                maskImage: "url(/brand/wafa-logo.png)",
+                WebkitMaskImage: "url(/brand/wafa-logo.png)",
+                clipPath: "inset(80% 64% 0 0)",
+              }}
+            />
+          </span>
+        </Link>
+
+        <nav aria-label={t("nav.label")} className="hidden flex-1 items-center justify-center gap-1 lg:flex print:hidden">
+          <NavLinks links={links} variant="bar" />
+        </nav>
+
+        <div className="ms-auto flex items-center gap-1 sm:gap-3 lg:ms-0 print:hidden">
+          <Link
+            href={pathname}
+            locale={otherLocale}
+            lang={otherLocale}
+            aria-label={t("switchLocaleLabel")}
+            className={cn(
+              "inline-flex h-11 items-center rounded-full px-3 font-medium text-neutral-0/80 transition-colors hover:text-neutral-0",
+              focusRingOnBlue,
+            )}
+          >
+            {t("switchLocale")}
           </Link>
-
-          <nav aria-label={t("nav.label")} className="mx-auto hidden items-center gap-2 lg:flex print:hidden">
-            <NavLinks links={links} variant="bar" />
-          </nav>
-
-          <div className="ms-auto flex items-center gap-2 lg:ms-0 print:hidden">
-            <Link
-              href={pathname}
-              locale={otherLocale}
-              lang={otherLocale}
-              aria-label={t("switchLocaleLabel")}
-              className={cn(
-                "inline-flex h-11 items-center rounded-full border border-neutral-0/30 px-5 text-base font-medium text-neutral-0 transition-colors hover:border-neutral-0/60",
-                focusRingOnBlue,
-              )}
-            >
-              {t("switchLocale")}
-            </Link>
-            <div className="lg:hidden">
-              <MobileMenu
-                links={links}
-                navLabel={t("nav.label")}
-                openLabel={t("nav.openMenu")}
-                closeLabel={t("nav.closeMenu")}
-              />
-            </div>
+          {/* The page's one action, always at hand. On phones the hero's own button is right there. */}
+          <Link
+            href={{ pathname: "/", hash: "download" }}
+            className={cn(
+              "hidden h-12 items-center gap-2 rounded-full bg-amber px-6 font-bold text-ink transition-colors hover:bg-amber-hover active:translate-y-px sm:inline-flex sm:h-14",
+              focusRingOnBlue,
+            )}
+          >
+            <DownloadSimple aria-hidden weight="bold" className="size-5" />
+            {t("nav.download")}
+          </Link>
+          <div className="lg:hidden">
+            <MobileMenu
+              links={links}
+              navLabel={t("nav.label")}
+              openLabel={t("nav.openMenu")}
+              closeLabel={t("nav.closeMenu")}
+            />
           </div>
         </div>
       </div>

@@ -9,8 +9,8 @@ import {
 } from "@phosphor-icons/react/ssr";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import customerApp from "./customer-app.webp";
-import { MerchantFeatures, type VisualText } from "./MerchantFeatures";
+import customerCard from "./customer-card.webp";
+import { MerchantFeatures } from "./MerchantFeatures";
 import { SectionHeading } from "./SectionHeading";
 import { StampsBackdrop } from "./StampsBackdrop";
 
@@ -22,7 +22,6 @@ const customerIcons = [DeviceMobile, QrCode, MagnifyingGlass, BellSimpleSlash];
 export async function Features() {
   const t = await getTranslations("home.features");
   const merchantItems = t.raw("merchants.items") as Item[];
-  const merchantVisuals = t.raw("merchants.visuals") as VisualText;
   const customerItems = t.raw("customers.items") as Item[];
 
   return (
@@ -37,7 +36,10 @@ export async function Features() {
             <Storefront aria-hidden weight="duotone" className="size-6 text-brand" />
             {t("merchants.title")}
           </h3>
-          <MerchantFeatures items={merchantItems} visuals={merchantVisuals} />
+          <MerchantFeatures
+            items={merchantItems}
+            labels={{ next: t.raw("merchants.next") as string }}
+          />
         </div>
 
         {/* Customers: the app on a phone beside what it does for them */}
@@ -46,14 +48,14 @@ export async function Features() {
           className="grid items-center gap-10 overflow-hidden rounded-3xl bg-brand p-6 text-neutral-0 sm:p-10 lg:grid-cols-[2fr_3fr] lg:gap-14"
         >
           {/*
-            A hand holding the customer app on its card list. The photo is cut off at the wrist, so it sits on the
-            panel's bottom edge (the negative margin cancels the padding) and comes last on small screens.
+            The customer app on a card's details, with its reward ready. The phone is cut off at the bottom, so it
+            sits on the panel's bottom edge (the negative margin cancels the padding) and comes last on small screens.
           */}
           <Image
-            src={customerApp}
+            src={customerCard}
             alt=""
-            sizes="(min-width: 640px) 18rem, 16rem"
-            className="order-last mx-auto -mb-6 w-64 self-end sm:-mb-10 sm:w-72 lg:order-none"
+            sizes="(min-width: 640px) 16rem, 15rem"
+            className="order-last mx-auto -mb-6 w-60 self-end sm:-mb-10 sm:w-64 lg:order-none"
           />
 
           <div className="flex flex-col gap-6">
