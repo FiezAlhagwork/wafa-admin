@@ -186,15 +186,15 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
         <div
           key={`photo-${selected}`}
           className={cn(
-            "mx-auto self-end [clip-path:inset(-100rem_-100rem_0_-100rem)] sm:order-first sm:-mt-40",
-            photo.wide ? "w-full max-w-104 sm:w-116 sm:max-w-none lg:w-139" : "w-72 sm:w-80 lg:w-96",
+            "mx-auto self-end [clip-path:inset(-100rem_-100rem_0_-100rem)] sm:order-first sm:-mt-32",
+            photo.wide ? "w-full max-w-93 sm:w-104 sm:max-w-none lg:w-122" : "w-64 sm:w-72 lg:w-84",
           )}
         >
           <Image
             src={photo.src}
             alt=""
             aria-hidden
-            sizes={photo.wide ? "(min-width: 1024px) 35rem, 29rem" : "(min-width: 1024px) 24rem, 20rem"}
+            sizes={photo.wide ? "(min-width: 1024px) 31rem, 26rem" : "(min-width: 1024px) 21rem, 18rem"}
             className="block w-full animate-rise"
           />
         </div>
