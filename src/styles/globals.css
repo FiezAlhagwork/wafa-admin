@@ -121,6 +121,15 @@
     }
   }
 
+  /* Website: a phone floating gently up and down. */
+  --animate-float: float 5s ease-in-out infinite;
+
+  @keyframes float {
+    50% {
+      translate: 0 -10px;
+    }
+  }
+
   /* Website: the active segment of a slideshow filling up while its slide stays (6s). */
   --animate-progress: progress 6s linear both;
 
@@ -204,7 +213,8 @@
   }
 
   .animate-rise,
-  .animate-peek {
+  .animate-peek,
+  .animate-float {
     animation: none;
   }
 

@@ -58,13 +58,13 @@ function Phone({
     <div
       style={style}
       className={cn(
-        "rounded-t-[2.75rem] bg-linear-145 from-neutral-700 via-ink to-neutral-800 px-2.5 pt-2.5 shadow-[-30px_50px_70px_-10px_rgb(0_0_0/0.55)] ring-[1.5px] ring-neutral-600",
+        "rounded-[2.75rem] bg-linear-145 from-neutral-700 via-ink to-neutral-800 p-2.5 shadow-[0_40px_60px_-15px_rgb(0_0_0/0.55)] ring-[1.5px] ring-neutral-600",
         "before:absolute before:inset-x-0 before:top-5 before:z-10 before:mx-auto before:size-3 before:rounded-full before:bg-ink before:ring-2 before:ring-neutral-800",
         "after:absolute after:-end-0.75 after:top-30 after:h-16 after:w-0.75 after:rounded-e-sm after:bg-neutral-700 after:shadow-[0_5.5rem_0_var(--color-neutral-700)]",
         className,
       )}
     >
-      <Image src={src} alt="" sizes="16rem" className="w-full rounded-t-[2.15rem]" />
+      <Image src={src} alt="" sizes="16rem" className="w-full rounded-[2.15rem]" />
     </div>
   );
 }
@@ -110,18 +110,19 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       data-reveal="end"
       style={{ "--reveal-delay": "200ms" } as CSSProperties}
       className={cn(
-        "relative isolate grid gap-8 overflow-hidden rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:grid-cols-[auto_1fr] sm:px-9 sm:pt-11 lg:gap-16 lg:px-16 lg:pt-14",
+        "relative isolate grid gap-8 rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:mt-36 sm:grid-cols-[auto_1fr] sm:px-9 sm:pt-11 lg:gap-16 lg:px-16 lg:pt-14",
         // Faint dots, like the grid on a sheet of stamps.
         "bg-[radial-gradient(color-mix(in_oklab,var(--color-neutral-0)_9%,transparent)_1.6px,transparent_1.7px)] bg-size-[22px_22px]",
       )}
     >
-      {/* The feature's number, big and faint in the corner. */}
-      <span
-        key={`number-${selected}`}
-        aria-hidden
-        className="pointer-events-none absolute end-5 -bottom-8 -z-10 animate-enter text-[11rem] leading-none font-black text-neutral-0/6 select-none"
-      >
-        {String(selected + 1).padStart(2, "0")}
+      {/* The feature's number, big and faint in the corner, clipped to the panel (the phone is not). */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-3xl select-none">
+        <span
+          key={`number-${selected}`}
+          className="absolute end-5 -bottom-8 animate-enter text-[11rem] leading-none font-black text-neutral-0/6"
+        >
+          {String(selected + 1).padStart(2, "0")}
+        </span>
       </span>
 
       <div className="flex flex-col gap-6 sm:pb-9 lg:pb-14">
@@ -205,26 +206,26 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       </div>
 
       {/*
-        The phone sits on the start side (the right in Arabic), and under the text on small screens. It is turned
-        in 3D towards the text, as if coming out of the panel; the perspective lives on this wrapper.
+        The whole phone sits on the start side (the right in Arabic), its top coming out over the panel's top edge,
+        and floats up and down gently. On small screens it sits under the text, inside the panel.
       */}
       <div
         key={`screen-${selected}`}
         aria-hidden
-        className="relative isolate mx-auto flex items-end self-end perspective-[1100px] sm:order-first"
+        className="relative isolate mx-auto mb-7 flex animate-float items-end self-end sm:order-first sm:-mt-40 sm:mb-9 lg:mb-14"
       >
         {screen?.back && (
           <Phone
             src={screen.back}
             style={{ animationDelay: "350ms" }}
-            className="absolute start-0 bottom-0 w-48 origin-bottom -rotate-x-6 -rotate-y-22 animate-peek sm:w-52 lg:w-56"
+            className="absolute start-0 bottom-4 w-44 origin-bottom rotate-6 animate-peek sm:w-48 lg:w-52"
           />
         )}
         {screen && (
           <Phone
             src={screen.front}
             className={cn(
-              "relative -mb-3 w-56 origin-bottom -rotate-x-6 -rotate-y-22 animate-rise sm:w-62 lg:w-68",
+              "relative w-56 animate-rise sm:w-60 lg:w-64",
               screen.back && "ms-20",
             )}
           />
