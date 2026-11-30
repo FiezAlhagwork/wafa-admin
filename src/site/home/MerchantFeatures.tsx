@@ -10,6 +10,8 @@ import {
   Coffee,
   Gift,
   MapPin,
+  Pause,
+  Play,
   Megaphone,
   Palette,
   QrCode,
@@ -162,8 +164,29 @@ function Phone({
 }
 
 /** One panel for the merchant features, one at a time: the segments and the next button move between them. */
-export function MerchantFeatures({ items, nextLabel }: { items: Item[]; nextLabel: string }) {
+type Labels = { next: string; pause: string; play: string };
+
+export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Labels }) {
   const [selected, setSelected] = useState(0);
+  // The panel turns to the next feature on its own; it holds while the pointer or focus is inside it, while it
+  // is off screen, or after the visitor pauses it. With reduced motion it never turns on its own.
+  const [stopped, setStopped] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const held = stopped || hovered || focused || !onScreen;
+
+  useEffect(() => {
+    const node = panelRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry?.isIntersecting ?? false), {
+      threshold: 0.4,
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   const current = items[selected] ?? items[0];
   if (!current) return null;
   const CurrentIcon = icons[selected] ?? Palette;
@@ -172,6 +195,13 @@ export function MerchantFeatures({ items, nextLabel }: { items: Item[]; nextLabe
 
   return (
     <div
+      ref={panelRef}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
+      }}
       data-reveal="end"
       style={{ "--reveal-delay": "200ms" } as CSSProperties}
       className={cn(
@@ -190,7 +220,7 @@ export function MerchantFeatures({ items, nextLabel }: { items: Item[]; nextLabe
       </span>
 
       <div className="flex flex-col gap-6 sm:pb-9 lg:pb-14">
-        <div key={selected} aria-live="polite" className="flex animate-enter flex-col items-start gap-4">
+        <div key={selected} aria-live={held ? "polite" : "off"} className="flex animate-enter flex-col items-start gap-4">
           <span className="grid size-14 place-items-center rounded-full bg-amber text-ink">
             <CurrentIcon aria-hidden weight="fill" className="size-7" />
           </span>
@@ -226,12 +256,37 @@ export function MerchantFeatures({ items, nextLabel }: { items: Item[]; nextLabe
               >
                 <span
                   className={cn(
-                    "block h-1.5 rounded-full transition-all duration-300",
-                    index === selected ? "w-8 bg-amber" : "w-4.5 bg-neutral-0/25",
+                    "relative block h-1.5 overflow-hidden rounded-full bg-neutral-0/25 transition-all duration-300",
+                    index === selected ? "w-10" : "w-4.5",
                   )}
-                />
+                >
+                  {/* The active segment fills up while its feature stays; once full, the next one shows. */}
+                  {index === selected && (
+                    <span
+                      key={`fill-${selected}`}
+                      onAnimationEnd={() => setSelected(nextIndex)}
+                      style={{ animationPlayState: held ? "paused" : "running" }}
+                      className="absolute inset-y-0 start-0 animate-progress rounded-full bg-amber"
+                    />
+                  )}
+                </span>
               </button>
             ))}
+            <button
+              type="button"
+              aria-label={stopped ? labels.play : labels.pause}
+              onClick={() => setStopped(!stopped)}
+              className={cn(
+                "ms-2 grid size-8 place-items-center rounded-full text-neutral-0/80 transition-colors hover:bg-neutral-0/12 hover:text-neutral-0",
+                focusRingOnBlue,
+              )}
+            >
+              {stopped ? (
+                <Play aria-hidden weight="fill" className="size-4" />
+              ) : (
+                <Pause aria-hidden weight="fill" className="size-4" />
+              )}
+            </button>
           </div>
           <button
             type="button"
@@ -241,7 +296,7 @@ export function MerchantFeatures({ items, nextLabel }: { items: Item[]; nextLabe
               focusRingOnBlue,
             )}
           >
-            {nextLabel.replace("{title}", items[nextIndex]?.title ?? "")}
+            {labels.next.replace("{title}", items[nextIndex]?.title ?? "")}
             <CaretRight aria-hidden weight="bold" className="size-4 rtl:-scale-x-100" />
           </button>
         </div>

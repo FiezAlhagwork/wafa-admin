@@ -88,6 +88,8 @@
       "merchants": {
         "title": "For merchants",
         "next": "Next: {title}",
+        "pause": "Pause the slideshow",
+        "play": "Play the slideshow",
         "items": [
           {
             "title": "Cards in your style",

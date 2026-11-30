@@ -124,6 +124,18 @@
     }
   }
 
+  /* Website: the active segment of a slideshow filling up while its slide stays (6s). */
+  --animate-progress: progress 6s linear both;
+
+  @keyframes progress {
+    from {
+      width: 0%;
+    }
+    to {
+      width: 100%;
+    }
+  }
+
   /* Website: a small card popping out with a bounce. */
   --animate-pop: pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 
@@ -216,6 +228,12 @@
   .animate-peek,
   .animate-pop {
     animation: none;
+  }
+
+  /* No slideshow turning on its own: the active segment just shows full. */
+  .animate-progress {
+    animation: none;
+    width: 100%;
   }
 }
 
