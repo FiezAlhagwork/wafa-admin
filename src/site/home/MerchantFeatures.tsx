@@ -199,8 +199,6 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
           />
         </div>
       )}
-        />
-      )}
     </div>
   );
 }
