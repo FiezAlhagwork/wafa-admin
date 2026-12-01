@@ -3,7 +3,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { cn } from "@/lib/cn";
+import { policy } from "@/site/legal/policy-config";
 import { AutoHideHeader } from "./AutoHideHeader";
+import { LocaleSwitch } from "./LocaleSwitch";
 import { MobileMenu } from "./MobileMenu";
 import { NavLinks } from "./NavLinks";
 import { siteNav } from "./site-nav";
@@ -21,6 +23,9 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
 
   const links = siteNav.map((section) => ({ section, label: t(`nav.${section}`) }));
 
+  // The same contact number as the privacy policy, in the digits-only form wa.me expects
+  const whatsapp = policy.phone.replace(/[^\d]/g, "");
+
   return (
     // The header floats a little below the top edge as one brand-blue pill: the logo in a white circle at the
     // start, the section links in the middle, and the download button as an amber pill at the end.
@@ -33,7 +38,7 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
       >
         {t("skipToContent")}
       </a>
-      <div className="pointer-events-auto relative mx-auto flex max-w-5xl items-center gap-3 rounded-full bg-brand p-2 text-neutral-0 shadow-popup sm:gap-4 print:bg-transparent print:shadow-none">
+      <div className="pointer-events-auto relative mx-auto flex max-w-5xl items-center gap-2 rounded-full bg-brand p-2 text-neutral-0 shadow-popup sm:gap-4 print:bg-transparent print:shadow-none">
         {/*
           The transparent logo in a white circle, painted with two masks of the same image: all of it brand blue,
           then the two dots (the bottom-left corner of the image, which the clip cuts out) amber on top.
@@ -64,18 +69,15 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
         </nav>
 
         <div className="ms-auto flex items-center gap-1 sm:gap-3 lg:ms-0 print:hidden">
-          <Link
-            href={pathname}
-            locale={otherLocale}
-            lang={otherLocale}
-            aria-label={t("switchLocaleLabel")}
-            className={cn(
-              "inline-flex h-11 items-center rounded-full px-3 font-medium text-neutral-0/80 transition-colors hover:text-neutral-0",
-              focusRingOnBlue,
-            )}
-          >
-            {t("switchLocale")}
-          </Link>
+          {/* On small screens the language is in the menu. */}
+          <div className="hidden lg:block">
+            <LocaleSwitch
+              pathname={pathname}
+              locale={otherLocale}
+              label={t("switchLocale")}
+              ariaLabel={t("switchLocaleLabel")}
+            />
+          </div>
           {/* The page's one action, always at hand. On phones the hero's own button is right there. */}
           <Link
             href={{ pathname: "/", hash: "download" }}
@@ -93,6 +95,8 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
               navLabel={t("nav.label")}
               openLabel={t("nav.openMenu")}
               closeLabel={t("nav.closeMenu")}
+              localeSwitch={{ pathname, locale: otherLocale, label: t("switchLocale"), ariaLabel: t("switchLocaleLabel") }}
+              contact={whatsapp ? { href: `https://wa.me/${whatsapp}`, label: t("nav.contact") } : undefined}
             />
           </div>
         </div>
