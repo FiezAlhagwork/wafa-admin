@@ -9,8 +9,9 @@ import {
 } from "@phosphor-icons/react/ssr";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import customerCard from "./customer-card.webp";
+import { cn } from "@/lib/cn";
 import { MerchantFeatures } from "./MerchantFeatures";
+import handCustomerCard from "./screens/hand-customer-card.webp";
 import { SectionHeading } from "./SectionHeading";
 import { StampsBackdrop } from "./StampsBackdrop";
 
@@ -42,23 +43,18 @@ export async function Features() {
           />
         </div>
 
-        {/* Customers: the app on a phone beside what it does for them */}
+        {/*
+          Customers: the same look as the merchant panel (dots, amber icon circles, the hand-held phone coming out over
+          the top edge), but on the other side, and all four points shown at once.
+        */}
         <div
           data-reveal="start"
-          className="grid items-center gap-10 overflow-hidden rounded-3xl bg-brand p-6 text-neutral-0 sm:p-10 lg:grid-cols-[2fr_3fr] lg:gap-14"
+          className={cn(
+            "relative isolate grid gap-8 rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:px-9 lg:mt-28 sm:pt-11 lg:grid-cols-[1fr_auto] lg:gap-16 lg:px-16 lg:pt-14",
+            "bg-[radial-gradient(color-mix(in_oklab,var(--color-neutral-0)_9%,transparent)_1.6px,transparent_1.7px)] bg-size-[22px_22px]",
+          )}
         >
-          {/*
-            The customer app on a card's details, with its reward ready. The phone is cut off at the bottom, so it
-            sits on the panel's bottom edge (the negative margin cancels the padding) and comes last on small screens.
-          */}
-          <Image
-            src={customerCard}
-            alt=""
-            sizes="(min-width: 640px) 16rem, 15rem"
-            className="order-last mx-auto -mb-6 w-60 self-end sm:-mb-10 sm:w-64 lg:order-none"
-          />
-
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-7 pb-2 lg:pb-14">
             <div className="flex flex-col gap-2">
               <h3 className="flex items-center gap-2 text-base font-bold text-amber">
                 <User aria-hidden weight="duotone" className="size-5" />
@@ -67,14 +63,18 @@ export async function Features() {
               <p className="text-2xl leading-snug font-black sm:text-3xl">{t("customers.headline")}</p>
             </div>
 
-            <ul className="grid gap-6 sm:grid-cols-2">
+            <ul className="grid gap-6 sm:grid-cols-2 sm:gap-x-10">
               {customerItems.map((item, index) => {
                 const Icon = customerIcons[index];
                 return (
-                  <li key={index} className="flex gap-3">
-                    {Icon && <Icon aria-hidden weight="duotone" className="mt-0.5 size-6 shrink-0 text-amber" />}
+                  <li key={index} className="flex gap-3.5">
+                    {Icon && (
+                      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-amber text-ink">
+                        <Icon aria-hidden weight="fill" className="size-5" />
+                      </span>
+                    )}
                     <div className="flex flex-col gap-1">
-                      <h4 className="font-bold">{item.title}</h4>
+                      <h4 className="text-lg font-bold">{item.title}</h4>
                       <p className="leading-7 text-neutral-0/80">{item.text}</p>
                     </div>
                   </li>
@@ -82,11 +82,24 @@ export async function Features() {
               })}
             </ul>
 
-            <p className="flex items-start gap-2 border-t border-neutral-0/15 pt-5 text-neutral-0/80">
-              <ShieldCheck aria-hidden weight="fill" className="mt-1 size-5 shrink-0 text-amber" />
+            <p className="flex items-center gap-3 self-start rounded-2xl border border-neutral-0/25 bg-neutral-0/7 px-4 py-3">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-amber text-ink">
+                <ShieldCheck aria-hidden weight="fill" className="size-4" />
+              </span>
               {t("customers.note")}
             </p>
           </div>
+
+          {/*
+            The customer app on a card's details, with its reward ready, held in a hand. It stands on the panel's
+            bottom edge with the phone over the top edge; on small screens it sits under the text, inside the panel.
+          */}
+          <Image
+            src={handCustomerCard}
+            alt=""
+            sizes="(min-width: 1024px) 21rem, 18rem"
+            className="mx-auto block w-64 self-end sm:w-72 lg:-mt-32 lg:w-84"
+          />
         </div>
       </div>
     </section>
