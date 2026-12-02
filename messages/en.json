@@ -142,8 +142,7 @@
             "text": "You only get offers from shops whose cards you hold, and you can mute any shop."
           }
         ],
-        "note": "No shop can message you unless you hold its card.",
-        "offersFrom": "Offers from Sham Café"
+        "note": "No shop can message you unless you hold its card."
       }
     },
     "faq": {

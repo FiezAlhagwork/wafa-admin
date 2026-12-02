@@ -1,57 +1,24 @@
-import { Bread, Cake, Coffee, Flower, ShieldCheck, Storefront, User } from "@phosphor-icons/react/ssr";
+import {
+  BellSimpleSlash,
+  DeviceMobile,
+  MagnifyingGlass,
+  QrCode,
+  ShieldCheck,
+  Storefront,
+  User,
+} from "@phosphor-icons/react/ssr";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/cn";
 import { MerchantFeatures } from "./MerchantFeatures";
 import handCustomerCard from "./screens/hand-customer-card.webp";
-import qrSample from "./screens/qr-sample.webp";
 import { SectionHeading } from "./SectionHeading";
 import { StampsBackdrop } from "./StampsBackdrop";
 
 type Item = { title: string; text: string };
 
-/** A little picture on top of each customer tile that shows the point at a glance. They are samples, not data. */
-function OtpPicture() {
-  return (
-    <div dir="ltr" className="flex gap-2">
-      {["4", "8", "2", ""].map((digit, index) => (
-        <span
-          key={index}
-          className={cn(
-            "grid h-12 w-10 place-items-center rounded-xl border-[1.5px] bg-surface text-xl font-black",
-            index === 2 ? "border-brand" : "border-border-strong",
-          )}
-        >
-          {digit}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function ShopsPicture() {
-  return (
-    <div className="flex gap-2.5">
-      {[Cake, Coffee, Bread, Flower].map((Icon, index) => (
-        <span key={index} className="grid size-12 place-items-center rounded-full bg-surface shadow-card">
-          <Icon weight="duotone" className="size-6 text-brand" />
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function OffersPicture({ label }: { label: string }) {
-  return (
-    <div className="flex w-5/6 items-center justify-between rounded-2xl bg-surface px-4 py-3 text-sm font-bold shadow-card">
-      {label}
-      {/* A switch turned off: the visitor can stop a shop's offers. */}
-      <span className="relative h-5.5 w-10 rounded-full bg-border-strong">
-        <span className="absolute start-0.75 top-0.75 size-4 rounded-full bg-surface" />
-      </span>
-    </div>
-  );
-}
+/** One icon per customer item, in the same order as home.features.customers.items. */
+const customerIcons = [DeviceMobile, QrCode, MagnifyingGlass, BellSimpleSlash];
 
 export async function Features() {
   const t = await getTranslations("home.features");
@@ -77,60 +44,55 @@ export async function Features() {
         </div>
 
         {/*
-          Customers: a bento of tiles. The big blue one carries the headline, the note and the hand-held phone; each
-          small one has a little picture of its point. The QR tile is amber, to catch the eye.
+          Customers: a bold amber panel with a big headline, the four points as navy pills, and the hand-held phone
+          rising from a navy circle on the other side. Each pill keeps its explanation for screen readers.
         */}
-        <div data-reveal="start" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.1fr_1fr_1fr]">
-          <div
-            className={cn(
-              "flex flex-col gap-4 overflow-hidden rounded-3xl bg-brand px-7 pt-8 text-neutral-0 sm:col-span-2 lg:col-span-1 lg:row-span-2",
-              "bg-[radial-gradient(color-mix(in_oklab,var(--color-neutral-0)_9%,transparent)_1.6px,transparent_1.7px)] bg-size-[22px_22px]",
-            )}
-          >
-            <h3 className="flex items-center gap-2 text-base font-bold text-amber">
+        <div
+          data-reveal="start"
+          className="relative isolate grid gap-10 overflow-hidden rounded-3xl bg-amber px-7 pt-10 text-ink sm:px-12 sm:pt-14 lg:grid-cols-[1fr_auto] lg:gap-12 lg:px-16"
+        >
+          <div className="flex flex-col gap-6 lg:pb-16">
+            <h3 className="flex items-center gap-2 text-base font-bold">
               <User aria-hidden weight="duotone" className="size-5" />
               {t("customers.title")}
             </h3>
-            <p className="text-3xl leading-snug font-black">{t("customers.headline")}</p>
-            <p className="flex items-center gap-3 self-start rounded-2xl border border-neutral-0/25 bg-neutral-0/7 px-4 py-3">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-amber text-ink">
-                <ShieldCheck aria-hidden weight="fill" className="size-4" />
-              </span>
+            <p className="max-w-xl text-4xl leading-tight font-black text-balance sm:text-5xl lg:text-6xl">
+              {t("customers.headline")}
+            </p>
+            <ul className="flex max-w-xl flex-wrap gap-2.5">
+              {customerItems.map((item, index) => {
+                const Icon = customerIcons[index];
+                return (
+                  <li
+                    key={index}
+                    className="flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-base font-bold text-neutral-0"
+                  >
+                    {Icon && <Icon aria-hidden weight="fill" className="size-5 text-amber" />}
+                    {item.title}
+                    <span className="sr-only">: {item.text}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="flex items-center gap-2">
+              <ShieldCheck aria-hidden weight="fill" className="size-5 shrink-0" />
               {t("customers.note")}
             </p>
-            {/* The customer app on a card's details, with its reward ready, held in a hand rising from the bottom. */}
+          </div>
+
+          {/* The customer app on a card's details, with its reward ready, held in a hand rising from a navy circle. */}
+          <div className="relative mx-auto self-end">
+            <span
+              aria-hidden
+              className="absolute start-1/2 -bottom-28 -z-10 size-104 rounded-full bg-ink ltr:-translate-x-1/2 rtl:translate-x-1/2"
+            />
             <Image
               src={handCustomerCard}
               alt=""
-              sizes="18rem"
-              className="mx-auto mt-auto block w-64 sm:w-72"
+              sizes="(min-width: 1024px) 22rem, 18rem"
+              className="block w-72 sm:w-80 lg:w-88"
             />
           </div>
-
-          {customerItems.map((item, index) => (
-            <div
-              key={index}
-              className={cn(
-                "flex flex-col gap-2 rounded-3xl p-6",
-                index === 1 ? "bg-amber text-ink" : "border border-ink/6 bg-surface text-fg shadow-card",
-              )}
-            >
-              <div
-                aria-hidden
-                className={cn(
-                  "mb-3 grid h-32 place-items-center rounded-2xl",
-                  index === 1 ? "bg-surface" : "bg-paper",
-                )}
-              >
-                {index === 0 && <OtpPicture />}
-                {index === 1 && <Image src={qrSample} alt="" sizes="6.5rem" className="w-26" />}
-                {index === 2 && <ShopsPicture />}
-                {index === 3 && <OffersPicture label={t("customers.offersFrom")} />}
-              </div>
-              <h4 className="text-xl font-bold">{item.title}</h4>
-              <p className={cn("leading-7", index === 1 ? "text-ink/80" : "text-fg-muted")}>{item.text}</p>
-            </div>
-          ))}
         </div>
       </div>
     </section>
