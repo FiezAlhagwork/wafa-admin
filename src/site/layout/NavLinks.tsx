@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { focusRing } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
@@ -8,16 +8,18 @@ import { focusRingOnBlue } from "./styles";
 
 type NavLinksProps = {
   links: { section: string; label: string }[];
-  /** Desktop: a row of small links. Mobile: full-width rows inside the menu. */
+  /** Desktop: a row of small links. Mobile: big links that come in one by one when the menu opens. */
   variant: "bar" | "menu";
   onNavigate?: () => void;
+  /** Menu: how many more items come in after the links. */
+  itemsAfter?: number;
 };
 
 /**
  * Links to the home page sections. The link of the section on screen is highlighted
  * (only on the home page, where the sections exist).
  */
-export function NavLinks({ links, variant, onNavigate }: NavLinksProps) {
+export function NavLinks({ links, variant, onNavigate, itemsAfter = 0 }: NavLinksProps) {
   const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export function NavLinks({ links, variant, onNavigate }: NavLinksProps) {
     return () => observer.disconnect();
   }, [links]);
 
-  return links.map((link) => {
+  return links.map((link, index) => {
     const isActive = link.section === active;
     return (
       <Link
@@ -45,20 +47,20 @@ export function NavLinks({ links, variant, onNavigate }: NavLinksProps) {
         href={{ pathname: "/", hash: link.section }}
         aria-current={isActive ? "location" : undefined}
         onClick={onNavigate}
+        style={variant === "menu" ? ({ "--i": index, "--from-end": links.length - 1 - index + itemsAfter } as CSSProperties) : undefined}
         className={cn(
-          "font-medium transition-colors",
           // The bar sits on the blue header pill; the menu panel is a light surface.
           variant === "bar"
             ? cn(
                 // Light links on the blue pill; the current section gets a small amber dot under it, like a stamp.
-                "relative rounded-full px-4 py-2.5 text-base transition-colors",
+                "relative rounded-full px-4 py-2.5 text-base font-medium transition-colors",
                 "after:absolute after:inset-x-0 after:bottom-0.5 after:mx-auto after:size-1.5 after:rounded-full after:bg-amber after:transition-opacity",
                 isActive ? "text-neutral-0 after:opacity-100" : "text-neutral-0/75 hover:text-neutral-0 after:opacity-0",
                 focusRingOnBlue,
               )
             : cn(
-                "flex h-11 items-center rounded-lg px-3 hover:bg-neutral-50",
-                isActive ? "bg-brand-soft text-brand hover:bg-brand-soft" : "text-fg",
+                "mobile-menu-link inline-flex min-h-13 items-center rounded-lg text-[1.75rem] leading-tight font-bold",
+                isActive ? "text-brand" : "text-fg hover:text-brand",
                 focusRing,
               ),
         )}
