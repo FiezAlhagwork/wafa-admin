@@ -4,6 +4,8 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { thmanyah } from "@/lib/fonts";
+import { LangSwitchScript } from "@/site/layout/LangSwitchScript";
+import { LangTransitionOverlay } from "@/site/layout/LangTransitionOverlay";
 import "@/styles/globals.css";
 
 // Canonical and hreflang links are built on this origin, and NEXT_PUBLIC_* is frozen at build time. A production
@@ -33,10 +35,25 @@ export default async function SiteRootLayout({ children, params }: LayoutProps<"
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={thmanyah.variable}>
+    // suppressHydrationWarning: the script adds a class to <html> before React starts
+    <html
+      lang={locale}
+      dir={locale === "ar" ? "rtl" : "ltr"}
+      className={thmanyah.variable}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* The cover's logo, right from the start. A mask is fetched with CORS, so its preload is too. */}
+        <link rel="preload" as="image" href="/brand/wafa-logo.png" crossOrigin="anonymous" />
+        <LangSwitchScript />
+      </head>
       <body className="min-h-dvh">
         {/* The website renders its text on the server, so no messages are sent to the browser. */}
-        <NextIntlClientProvider messages={null}>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={null}>
+          {/* First in the body: on a slow connection the page must not arrive before its cover. */}
+          <LangTransitionOverlay />
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );
