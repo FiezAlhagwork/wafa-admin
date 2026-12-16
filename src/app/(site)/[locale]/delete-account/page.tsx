@@ -21,7 +21,7 @@ export default async function DeleteAccountPage({ params }: PageProps<"/[locale]
     <>
       <SiteHeader pathname="/delete-account" />
       <DeleteAccount />
-      <SiteFooter />
+      <SiteFooter pathname="/delete-account" />
     </>
   );
 }

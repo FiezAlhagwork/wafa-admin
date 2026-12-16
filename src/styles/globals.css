@@ -191,18 +191,27 @@
   }
 }
 
-/* Website: faint stamps drifting slowly in the background of the hero and the about section. */
+/*
+ * Website: faint stamps rising slowly in the background of the sections, like bubbles: each one fades in at its place,
+ * rises a short way turning a little, fades out and starts again. The short rise keeps them off the text and forms.
+ * Each stamp sets its own duration and a negative delay (StampsBackdrop), so they never rise together.
+ */
 @keyframes stamp-float {
-  0%,
-  100% {
+  0% {
+    opacity: 0;
     transform: translateY(0) rotate(0deg);
   }
-  50% {
-    transform: translateY(-14px) rotate(10deg);
+  20%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) rotate(20deg);
   }
 }
 .stamp-float {
-  animation: stamp-float 7s ease-in-out infinite;
+  animation: stamp-float 7s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .stamp-float {
@@ -350,6 +359,21 @@
   .lang-lift .lang-overlay {
     transition-duration: 100ms;
   }
+}
+
+/*
+ * Website: links to a section (the header, the footer, the pricing buttons) glide to it. Only the website's <html>
+ * has the attribute; Next.js reads it and turns the glide off while it changes pages.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-scroll-behavior="smooth"] {
+    scroll-behavior: smooth;
+  }
+}
+
+/* A section that took focus from a link to it (SectionLinkFocus): the page has moved there, no frame needed. */
+section[tabindex="-1"]:focus {
+  outline: none;
 }
 
 /*

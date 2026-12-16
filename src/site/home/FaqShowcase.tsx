@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus } from "@phosphor-icons/react";
+import { CaretDown } from "@phosphor-icons/react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/cn";
@@ -71,14 +71,12 @@ export function FaqShowcase({ intro, groupsLabel, groups }: FaqShowcaseProps) {
                   )}
                 >
                   {item.question}
-                  {/* A stamp: empty (dashed) while closed, stamped (filled) once open */}
-                  <span
+                  {/* A plain arrow: points down while closed, up once open */}
+                  <CaretDown
                     aria-hidden
-                    className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-dashed border-amber text-amber transition-colors group-open:border-solid group-open:bg-amber group-open:text-ink"
-                  >
-                    <Plus weight="bold" className="size-4 group-open:hidden" />
-                    <Check weight="bold" className="hidden size-4 group-open:block" />
-                  </span>
+                    weight="bold"
+                    className="size-5 shrink-0 text-fg-muted transition-transform duration-200 group-open:rotate-180 group-open:text-brand motion-reduce:transition-none"
+                  />
                 </summary>
                 <p className="px-5 pb-5 leading-8 text-fg-muted">{item.answer}</p>
               </details>
