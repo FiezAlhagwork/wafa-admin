@@ -5,11 +5,11 @@ type Stamp = { place: string; look: string; delay: string; duration: string; mob
 /** Where each stamp sits and how it looks, per section. Positions use logical edges so they mirror in English. */
 const layouts = {
   hero: [
-    { place: "start-[3%] top-[8%]", look: "size-14 bg-amber/30", delay: "0s", duration: "7s", mobile: true },
+    { place: "start-[3%] top-[8%]", look: "size-14 bg-amber/30", delay: "0s", duration: "7s" },
     { place: "start-[2%] bottom-[30%]", look: "size-8 border-2 border-dashed border-amber", delay: "-2s", duration: "6s" },
     { place: "start-[38%] bottom-[10%]", look: "size-10 border-2 border-dashed border-teal/60", delay: "-4s", duration: "8s" },
     { place: "start-[44%] top-[12%]", look: "size-6 bg-teal/25", delay: "-1s", duration: "9s" },
-    { place: "end-[38%] top-[6%]", look: "size-8 bg-brand/15", delay: "-3s", duration: "7s", mobile: true },
+    { place: "end-[38%] top-[6%]", look: "size-8 bg-brand/15", delay: "-3s", duration: "7s" },
     { place: "end-[4%] bottom-[12%]", look: "size-12 border-2 border-dashed border-brand/40", delay: "-5s", duration: "8s", mobile: true },
   ],
   about: [

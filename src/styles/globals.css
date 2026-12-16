@@ -291,3 +291,113 @@
     animation: none;
   }
 }
+
+/*
+ * Website: covers the page with the logo while it opens or changes language (LangTransitionOverlay). The overlay appears at
+ * once and leaves by sliding up: its opacity never fades. Each stage is a class on <html> (lang-switch.ts).
+ */
+.lang-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.lang-overlay-logo {
+  opacity: 0;
+}
+@keyframes lang-logo-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.lang-switching .lang-overlay {
+  opacity: 1;
+  pointer-events: auto;
+}
+.lang-switching .lang-overlay-logo {
+  opacity: 1;
+  animation: lang-logo-in 900ms ease-out both;
+}
+/* The new page: the logo is already there. */
+.lang-covered .lang-overlay-logo {
+  animation: none;
+}
+.lang-logo-out .lang-overlay-logo {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.lang-lift .lang-overlay {
+  transform: translateY(-100%);
+  transition: transform 600ms cubic-bezier(0.76, 0, 0.24, 1);
+}
+/* The hero waits under the overlay, then its lines come in 100ms apart (--enter-step is each line's place). */
+.lang-switching .hero-enter {
+  animation: none;
+  opacity: 0;
+}
+.lang-arrived .hero-enter {
+  animation-delay: calc(var(--enter-step, 0) * 100ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang-switching .lang-overlay-logo {
+    animation-duration: 100ms;
+  }
+  .lang-logo-out .lang-overlay-logo,
+  .lang-lift .lang-overlay {
+    transition-duration: 100ms;
+  }
+}
+
+/*
+ * Website: the full-screen menu on small screens (MobileMenu). The panel slides in from the reading start, then each
+ * link (--i is its place) follows the one before it. Closing: the links go, last one first, then the panel.
+ */
+.mobile-menu {
+  --menu-side: -1;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  visibility: hidden;
+  transform: translateX(calc(100% * var(--menu-side)));
+  transition:
+    transform 500ms cubic-bezier(0.76, 0, 0.24, 1) 340ms,
+    visibility 0s linear 840ms;
+}
+[dir="rtl"] .mobile-menu {
+  --menu-side: 1;
+}
+.mobile-menu[data-open] {
+  visibility: visible;
+  transform: none;
+  transition:
+    transform 500ms cubic-bezier(0.76, 0, 0.24, 1),
+    visibility 0s;
+}
+.mobile-menu-link {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 200ms ease calc(var(--from-end) * 30ms),
+    transform 200ms ease calc(var(--from-end) * 30ms);
+}
+.mobile-menu[data-open] .mobile-menu-link {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 400ms ease calc(400ms + var(--i) * 80ms),
+    transform 400ms ease calc(400ms + var(--i) * 80ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu,
+  .mobile-menu[data-open],
+  .mobile-menu-link,
+  .mobile-menu[data-open] .mobile-menu-link {
+    transition: none;
+  }
+}
