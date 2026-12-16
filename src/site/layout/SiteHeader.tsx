@@ -51,13 +51,13 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
           <span aria-hidden className="relative block size-8 sm:size-9">
             <span
               className="absolute inset-0 bg-brand mask-contain mask-center mask-no-repeat"
-              style={{ maskImage: "url(/brand/wafa-logo.png)", WebkitMaskImage: "url(/brand/wafa-logo.png)" }}
+              style={{ maskImage: "url(/brand/wafa-logo.webp)", WebkitMaskImage: "url(/brand/wafa-logo.webp)" }}
             />
             <span
               className="absolute inset-0 bg-amber mask-contain mask-center mask-no-repeat print:bg-brand"
               style={{
-                maskImage: "url(/brand/wafa-logo.png)",
-                WebkitMaskImage: "url(/brand/wafa-logo.png)",
+                maskImage: "url(/brand/wafa-logo.webp)",
+                WebkitMaskImage: "url(/brand/wafa-logo.webp)",
                 clipPath: "inset(80% 64% 0 0)",
               }}
             />
