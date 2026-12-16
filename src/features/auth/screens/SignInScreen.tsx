@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth, useSignIn } from "@clerk/nextjs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { ArrowLeft, GoogleLogo } from "@phosphor-icons/react";
+import { ArrowLeft, GoogleLogo } from "@phosphor-icons/react/ssr";
 import { Button, Card, Field, Input, OtpField } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { clerkErrorMessage, FALLBACK_SIGN_IN_ERROR } from "../clerk-errors";

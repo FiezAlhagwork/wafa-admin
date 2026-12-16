@@ -3,6 +3,7 @@ import {
   ClipboardText,
   CreditCard,
   Gear,
+  Hourglass,
   House,
   Package,
   Shapes,
@@ -10,8 +11,8 @@ import {
   Storefront,
   UserMinus,
   Users,
-  type Icon,
-} from "@phosphor-icons/react";
+} from "@phosphor-icons/react/ssr";
+import type { Icon } from "@phosphor-icons/react";
 import type { AdminPermission } from "@/lib/api/types";
 
 export type NavItem = {
@@ -22,8 +23,8 @@ export type NavItem = {
   permission?: AdminPermission;
   /**
    * A count from `GET /admin/overview` alerts, shown as a badge when above zero. Only work waiting for someone:
-   * deletions count the merchants still in their waiting period, not `deletion_requests_new` (any request from the
-   * last 7 days, including customer deletions, which are done at once and wait for nobody).
+   * deletions count the merchants still in their waiting period, not `deletion_requests_new` (only pending requests
+   * asked in the last 7 days, so a merchant still waiting after that would drop out of the count).
    */
   count?: "payments_pending" | "merchants_pending_deletion";
 };
@@ -41,10 +42,23 @@ export const navigation: NavGroup[] = [
   {
     title: "العمليات",
     items: [
-      { href: "/admin/payments", label: "الدفعات", icon: CreditCard, permission: "review-payments", count: "payments_pending" },
+      {
+        href: "/admin/payments",
+        label: "الدفعات",
+        icon: CreditCard,
+        permission: "review-payments",
+        count: "payments_pending",
+      },
       { href: "/admin/merchants", label: "التجار", icon: Storefront, permission: "view-merchants-and-customers" },
       { href: "/admin/customers", label: "الزبائن", icon: Users, permission: "view-merchants-and-customers" },
-      { href: "/admin/deletion-requests", label: "طلبات الحذف", icon: UserMinus, permission: "execute-deletion-requests", count: "merchants_pending_deletion" },
+      { href: "/admin/waitlist", label: "قائمة الانتظار", icon: Hourglass, permission: "view-merchants-and-customers" },
+      {
+        href: "/admin/deletion-requests",
+        label: "طلبات الحذف",
+        icon: UserMinus,
+        permission: "execute-deletion-requests",
+        count: "merchants_pending_deletion",
+      },
     ],
   },
   {
@@ -77,6 +91,8 @@ export function findNavGroupItem(pathname: string): { group?: string; label: str
 export function findNavItem(pathname: string): NavItem | undefined {
   return navigation
     .flatMap((group) => group.items)
-    .filter(({ href }) => (href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)))
+    .filter(({ href }) =>
+      href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`),
+    )
     .sort((a, b) => b.href.length - a.href.length)[0];
 }

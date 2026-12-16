@@ -1,10 +1,12 @@
 "use client";
 
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { customersKeys } from "@/features/customers/keys";
 import { overviewKeys } from "@/features/overview/keys";
 import { paymentsKeys } from "@/features/payments/keys";
 import type { AdminMerchantDetail } from "@/lib/api/types";
+import { useInfiniteList } from "@/lib/hooks/useInfiniteList";
+import { useInvalidate } from "@/lib/hooks/useInvalidate";
 import { merchantsKeys, type MerchantsQuery } from "./keys";
 import {
   extendTrial,
@@ -25,13 +27,9 @@ export function useMerchantLookups({ enabled = true }: { enabled?: boolean } = {
 }
 
 export function useMerchants(query: MerchantsQuery) {
-  return useInfiniteQuery({
+  return useInfiniteList({
     queryKey: merchantsKeys.list(query),
-    queryFn: ({ pageParam }) => listMerchants({ query, cursor: pageParam }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    // While a new filter loads, the previous list stays (dimmed by the screen) instead of flashing skeletons
-    placeholderData: keepPreviousData,
+    queryFn: (cursor) => listMerchants(query, cursor),
   });
 }
 
@@ -45,15 +43,8 @@ export function useMerchant(id: number) {
  * Also runs after a failure on purpose: MERCHANT_STATUS_CONFLICT / TRIAL_NOT_EXTENDABLE mean someone else changed
  * the merchant first, so the page is refetched.
  */
-function useRefreshAfterAction() {
-  const queryClient = useQueryClient();
-  return () => {
-    void queryClient.invalidateQueries({ queryKey: merchantsKeys.all });
-    void queryClient.invalidateQueries({ queryKey: overviewKeys.all });
-    void queryClient.invalidateQueries({ queryKey: paymentsKeys.all });
-    void queryClient.invalidateQueries({ queryKey: customersKeys.all });
-  };
-}
+const useRefreshAfterAction = () =>
+  useInvalidate(merchantsKeys.all, overviewKeys.all, paymentsKeys.all, customersKeys.all);
 
 /** For the endpoints that answer with the whole merchant: the page shows it at once, before the refetch. */
 function useShowReturnedMerchant() {

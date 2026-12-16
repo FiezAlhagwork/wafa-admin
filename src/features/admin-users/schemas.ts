@@ -1,15 +1,12 @@
 import { z } from "zod";
 import type { AdminRole } from "@/lib/api/types";
+import { emailField, nameField } from "@/lib/forms/fields";
 
 const adminRoles = ["super_admin", "admin", "payments_reviewer", "support"] as const satisfies readonly AdminRole[];
 
 export const adminUserSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "أدخل الاسم (حرفان على الأقل)")
-    .max(100, "الاسم طويل جداً"),
-  email: z.email({ error: (issue) => (issue.input ? "صيغة البريد غير صحيحة" : "أدخل البريد الإلكتروني") }),
+  name: nameField("أدخل الاسم", 100),
+  email: emailField,
   role: z.enum(adminRoles, { error: "اختر الدور" }),
 });
 

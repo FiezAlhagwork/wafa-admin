@@ -1,7 +1,8 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { authKeys } from "@/lib/auth/me";
+import { useInvalidate } from "@/lib/hooks/useInvalidate";
 import { adminUsersKeys } from "./keys";
 import { createAdminUser, deactivateAdminUser, listAdminUsers, updateAdminUser } from "./services";
 
@@ -14,13 +15,7 @@ export function useAdminUsers({ enabled = true }: { enabled?: boolean } = {}) {
  * Runs after a failure too, on purpose: if someone else changed the account first, the list must show it.
  * `me` is refreshed as well, because an admin may rename their own account.
  */
-function useRefreshAdminUsers() {
-  const queryClient = useQueryClient();
-  return () => {
-    void queryClient.invalidateQueries({ queryKey: adminUsersKeys.all });
-    void queryClient.invalidateQueries({ queryKey: authKeys.me });
-  };
-}
+const useRefreshAdminUsers = () => useInvalidate(adminUsersKeys.all, authKeys.me);
 
 export function useCreateAdminUser() {
   const refresh = useRefreshAdminUsers();

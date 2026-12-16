@@ -25,7 +25,7 @@ The single source of truth for the API is the Notion page "Wafaa API — دلي�
 | Complex behavior | Base UI (`@base-ui/react`) | Only inside `components/ui`; all styling is ours |
 | Forms | react-hook-form + zod | |
 | Charts | Recharts | Financial report only |
-| Icons | `@phosphor-icons/react` | Same library as the loyalty-card icons |
+| Icons | `@phosphor-icons/react` | Same library as the loyalty-card icons. Dashboard and `components/ui`: always import icons from `@phosphor-icons/react/ssr` (works on server and client; one entry point keeps each icon in the bundle once). Only `type Icon` comes from `@phosphor-icons/react` |
 | Font | Thmanyah (ثمانية) | `next/font/local` |
 | Class merging | `clsx` + `tailwind-merge` | `cn()` helper in `lib/cn.ts`; every component uses it to merge `className` |
 
@@ -84,7 +84,8 @@ src/
 │           ├── deletion-requests/
 │           ├── finance/
 │           ├── audit-logs/
-│           └── admin-users/
+│           ├── admin-users/
+│           └── waitlist/
 │
 ├── i18n/                        # next-intl config (website only)
 │   ├── routing.ts               # locales: ['ar', 'en'], defaultLocale: 'ar', localePrefix: 'as-needed'
@@ -173,7 +174,8 @@ api.interceptors.request.use(async (config) => {
 |---|---|
 | (any role) | Home `GET /admin/overview` (the `finance` field may be `null`) |
 | `review-payments` | Payment queue, approve and reject |
-| `view-merchants-and-customers` | Merchants, customers, cycles |
+| `view-merchants-and-customers` | Merchants, customers, cycles, waitlist |
+| `browse-customers` | Full customers list with name search (super admin) |
 | `edit-business-identity` | Edit business name and type |
 | `suspend-merchants` | Suspend/reactivate merchant, pause card |
 | `grant-extensions` | Extend trial |
@@ -228,7 +230,7 @@ The website calls only these four public endpoints (owner's decisions: pricing o
 - **Amounts:** decimal strings (`"10.00"`). Display only — **never do math on them with `parseFloat`**. USD and SYP are always kept separate.
 - **Payment proof images:** `proof_url` is a signed URL valid for 30 minutes. Use a short `staleTime` for payment details, and `refetch` when the image is opened.
 - **Customer phone is always masked.** The "Show full number" button (`reveal-phone`) **is recorded in the audit log**, so a small confirmation dialog comes first. The full number is not kept in the cache after the page closes.
-- **Customer search is by full phone number only**; there is no customer list.
+- **Customer search:** by full phone number for everyone. Only `browse-customers` (the super admin) gets the full customers list, searched by name (`?q=`); the number stays masked there too.
 - **No deletion** for packages, business types, icons or admin accounts: deactivate (`is_active: false`) instead. Don't add a "Delete" button for these.
 - **Card icons:** `key` must be a Phosphor icon name and cannot change after creation. The create form shows a live icon preview and blocks submission if the name doesn't exist.
 - **Every action takes a reason** (`reason`): suspend, reactivate, extend, edit identity, edit birthdate, cancel stamp. One shared `ReasonDialog` for all of them.
@@ -376,7 +378,7 @@ The dashboard comes first; the website is built after it.
 2. Core `components/ui` components, with a `/dev/ui` preview page (removed from production).
 3. Auth: `proxy.ts`, sign-in page, `AdminProvider`, "no access" screen.
 4. Shell: permission-based sidebar, header, API and error layer.
-5. Screens in order: Home → Payment queue → Merchants (list, detail and actions) → Customers and cycles → Packages → Settings → Business types and icons → Deletion requests → Finance → Audit log → Admin accounts.
+5. Screens in order: Home → Payment queue → Merchants (list, detail and actions) → Customers and cycles → Packages → Settings → Business types and icons → Deletion requests → Finance → Audit log → Admin accounts → Waitlist.
 6. Website: next-intl setup, then its pages (to be planned separately).
 
 ---

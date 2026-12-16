@@ -70,6 +70,29 @@ paths:
                   version: { type: string, example: v1 }
                   time: { $ref: '#/components/schemas/DateTime' }
 
+  /health:
+    get:
+      tags: [عام]
+      operationId: health
+      summary: صحة السيرفر لأداة المراقبة
+      description: >-
+        لـ Uptime Kuma، طلب كل دقيقة. بخلاف `/up` (بيثبت إنو PHP شغّال بس)، هاد بيوصل للداتابيس والكاش والـ queue.
+        بيرجع بس `ok` أو `fail` لكل جزء، بدون سبب العطل (السبب باللوغ). بدون rate limit، وما بيتخزّن (`Cache-Control: no-store`).
+      security: []
+      responses:
+        '200':
+          description: كل الأجزاء شغّالة
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthStatus' }
+              example: { status: ok, checks: { database: ok, cache: ok, queue: ok } }
+        '503':
+          description: جزء واقف على الأقل، ومكتوب جنبه `fail`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthStatus' }
+              example: { status: fail, checks: { database: fail, cache: ok, queue: ok } }
+
   # ─────────────────────────── تطبيق الزبون ───────────────────────────
   /customer/config:
     get:
@@ -2828,7 +2851,7 @@ paths:
         - name: new
           in: query
           required: false
-          description: '`1` = الطلبات يلي انطلبت آخر 7 أيام، بأي حالة. نفس عدد `alerts.deletion_requests_new` بالنظرة العامة'
+          description: '`1` = الطلبات المعلّقة (`pending`) يلي انطلبت آخر 7 أيام. نفس عدد `alerts.deletion_requests_new` بالنظرة العامة'
           schema: { type: integer, enum: [0, 1] }
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -3476,6 +3499,18 @@ components:
                   unread_count: { type: integer, description: غير المقروء بكل الصندوق، مو بالصفحة بس، لشارة التبويب }
 
   schemas:
+    HealthStatus:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [ok, fail] }
+        checks:
+          type: object
+          required: [database, cache, queue]
+          properties:
+            database: { type: string, enum: [ok, fail], description: MySQL }
+            cache: { type: string, enum: [ok, fail], description: Redis (الكاش) }
+            queue: { type: string, enum: [ok, fail], description: Redis (الـ queue) }
     # ── أساسيات ──
     DateTime:
       type: string
@@ -4629,7 +4664,7 @@ components:
             payments_pending: { type: integer }
             payments_overdue: { type: integer }
             payments_duplicate_reference: { type: integer }
-            deletion_requests_new: { type: integer, description: آخر 7 أيام }
+            deletion_requests_new: { type: integer, description: 'الطلبات المعلّقة يلي انطلبت آخر 7 أيام. حذف حساب الزبون بيتنفّذ فورًا فما بينعدّ' }
             merchants_pending_deletion: { type: integer }
         finance:
           description: 'دخل الشهر الحالي. `null` بدون `view-financials`'

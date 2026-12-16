@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * صحة السيرفر لأداة المراقبة
+         * @description لـ Uptime Kuma، طلب كل دقيقة. بخلاف `/up` (بيثبت إنو PHP شغّال بس)، هاد بيوصل للداتابيس والكاش والـ queue. بيرجع بس `ok` أو `fail` لكل جزء، بدون سبب العطل (السبب باللوغ). بدون rate limit، وما بيتخزّن (`Cache-Control: no-store`).
+         */
+        get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customer/config": {
         parameters: {
             query?: never;
@@ -2158,6 +2178,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        HealthStatus: {
+            /** @enum {string} */
+            status: "ok" | "fail";
+            checks: {
+                /**
+                 * @description MySQL
+                 * @enum {string}
+                 */
+                database: "ok" | "fail";
+                /**
+                 * @description Redis (الكاش)
+                 * @enum {string}
+                 */
+                cache: "ok" | "fail";
+                /**
+                 * @description Redis (الـ queue)
+                 * @enum {string}
+                 */
+                queue: "ok" | "fail";
+            };
+        };
         /**
          * Format: date-time
          * @example 2026-09-29T15:00:52Z
@@ -3123,7 +3164,7 @@ export interface components {
                 payments_pending: number;
                 payments_overdue: number;
                 payments_duplicate_reference: number;
-                /** @description آخر 7 أيام */
+                /** @description الطلبات المعلّقة يلي انطلبت آخر 7 أيام. حذف حساب الزبون بيتنفّذ فورًا فما بينعدّ */
                 deletion_requests_new: number;
                 merchants_pending_deletion: number;
             };
@@ -3724,6 +3765,55 @@ export interface operations {
                         version: string;
                         time: components["schemas"]["DateTime"];
                     };
+                };
+            };
+        };
+    };
+    health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description كل الأجزاء شغّالة */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": "ok",
+                     *       "checks": {
+                     *         "database": "ok",
+                     *         "cache": "ok",
+                     *         "queue": "ok"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["HealthStatus"];
+                };
+            };
+            /** @description جزء واقف على الأقل، ومكتوب جنبه `fail` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": "fail",
+                     *       "checks": {
+                     *         "database": "fail",
+                     *         "cache": "ok",
+                     *         "queue": "ok"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["HealthStatus"];
                 };
             };
         };
@@ -6826,7 +6916,7 @@ export interface operations {
             query?: {
                 status?: "pending" | "executed" | "cancelled";
                 subject_type?: "merchant" | "customer";
-                /** @description `1` = الطلبات يلي انطلبت آخر 7 أيام، بأي حالة. نفس عدد `alerts.deletion_requests_new` بالنظرة العامة */
+                /** @description `1` = الطلبات المعلّقة (`pending`) يلي انطلبت آخر 7 أيام. نفس عدد `alerts.deletion_requests_new` بالنظرة العامة */
                 new?: 0 | 1;
                 /** @description `meta.next_cursor` من الصفحة السابقة */
                 cursor?: components["parameters"]["Cursor"];

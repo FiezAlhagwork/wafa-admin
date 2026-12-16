@@ -1,27 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Sparkle, UserMinus, X } from "@phosphor-icons/react";
-import { Button, ByWidth, Card, EmptyState, ErrorState, LoadMore, Tabs } from "@/components/ui";
+import dynamic from "next/dynamic";
+import { Sparkle, UserMinus } from "@phosphor-icons/react/ssr";
+import {
+  Button,
+  ByWidth,
+  ChipGroup,
+  EmptyState,
+  FilterChip,
+  FilterFlag,
+  ListView,
+  Tabs,
+  type OpenTarget,
+} from "@/components/ui";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { getErrorMessage } from "@/lib/api/errors";
 import type { DeletionRequest } from "@/lib/api/types";
 import { usePermission } from "@/lib/auth/can";
-import { cn } from "@/lib/cn";
-import { CancelDeletionDialog } from "../components/DeletionDialogs";
+import { useUrlFilters } from "@/lib/hooks/useUrlState";
 import {
   DeletionRequestCards,
   DeletionRequestCardsSkeleton,
   DeletionRequestsTable,
   DeletionRequestsTableSkeleton,
 } from "../components/DeletionRequestsList";
-import { filtersToSearch, noFilters, parseFilters, type DeletionFilters } from "../filters";
+import { filtersToSearch, noFilters, parseFilters } from "../filters";
 import { useDeletionRequests } from "../hooks";
 import { emptyStates, statusTabs, subjectChips, subjectName } from "../labels";
 
+const CancelDeletionDialog = dynamic(() => import("../components/DeletionDialogs").then((m) => m.CancelDeletionDialog));
+
 type DeletionRequestsScreenProps = {
-  /** Opens the account. By default its page; the dev preview passes its own. */
+  /** Shows the account in place of its page (the dev preview, which has no pages). */
   onOpen?: (request: DeletionRequest) => void;
 };
 
@@ -31,65 +41,20 @@ type DeletionRequestsScreenProps = {
  * (the home page links to the new ones and to the merchants waiting).
  */
 export function DeletionRequestsScreen({ onOpen }: DeletionRequestsScreenProps) {
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const router = useRouter();
-  const filters = parseFilters(searchParams);
+  const [filters, change] = useUrlFilters(parseFilters, filtersToSearch);
   const canCancel = usePermission("execute-deletion-requests");
 
   const [cancelling, setCancelling] = useState<DeletionRequest | null>(null);
   const query = useDeletionRequests(filters);
-  const requests = query.data?.pages.flatMap((page) => page.requests) ?? [];
+  const requests = query.data?.items ?? [];
 
-  const change = (next: DeletionFilters) => router.replace(`${pathname}${filtersToSearch(next)}`, { scroll: false });
-  const open = (request: DeletionRequest) => {
-    if (onOpen) return onOpen(request);
-    router.push(`/admin/${request.subject_type === "merchant" ? "merchants" : "customers"}/${request.subject_id}`);
-  };
-  const listProps = { requests, onOpen: open, onCancel: canCancel ? setCancelling : undefined };
+  const open = (request: DeletionRequest): OpenTarget => ({
+    href: `/admin/${request.subject_type === "merchant" ? "merchants" : "customers"}/${request.subject_id}`,
+    onNavigate: onOpen && (() => onOpen(request)),
+  });
+  const listProps = { requests, open, onCancel: canCancel ? setCancelling : undefined };
 
-  let body;
-  if (query.isPending) {
-    body = <ByWidth cards={<DeletionRequestCardsSkeleton />} table={<DeletionRequestsTableSkeleton />} />;
-  } else if (query.isError && !query.data) {
-    body = (
-      <Card>
-        <ErrorState description={getErrorMessage(query.error)} onRetry={() => void query.refetch()} retrying={query.isFetching} />
-      </Card>
-    );
-  } else if (requests.length === 0) {
-    const empty = emptyStates[filters.status];
-    body = (
-      <Card>
-        {filters.isNew ? (
-          <EmptyState
-            icon={<UserMinus />}
-            title="لا توجد طلبات جديدة بهذه الفلاتر"
-            description="لم يصل طلب بهذه الفلاتر خلال آخر 7 أيام."
-            action={
-              <Button variant="secondary" size="sm" onClick={() => change(noFilters)}>
-                مسح الفلاتر
-              </Button>
-            }
-          />
-        ) : (
-          <EmptyState icon={<UserMinus />} title={empty.title} description={empty.description} />
-        )}
-      </Card>
-    );
-  } else {
-    body = (
-      <>
-        <ByWidth cards={<DeletionRequestCards {...listProps} />} table={<DeletionRequestsTable {...listProps} />} />
-        <LoadMore
-          hasNextPage={query.hasNextPage}
-          loading={query.isFetchingNextPage}
-          onLoadMore={() => void query.fetchNextPage()}
-          failed={query.isFetchNextPageError}
-        />
-      </>
-    );
-  }
+  const empty = emptyStates[filters.status];
 
   return (
     <div className="flex flex-col gap-5">
@@ -103,42 +68,55 @@ export function DeletionRequestsScreen({ onOpen }: DeletionRequestsScreenProps) 
         onValueChange={(status) => change({ ...filters, status })}
         items={statusTabs}
       />
-      <div role="group" aria-label="نوع الحساب" className="flex flex-wrap gap-2">
-        {subjectChips.map((chip) => {
-          const active = filters.subject === chip.value;
-          return (
-            <Button
-              key={chip.value || "all"}
-              size="sm"
-              variant="secondary"
-              aria-pressed={active}
-              className={cn("rounded-full", active && "border-brand bg-brand-soft text-brand hover:bg-brand-soft")}
-              onClick={() => change({ ...filters, subject: chip.value })}
-            >
-              {chip.label}
-            </Button>
-          );
-        })}
-        <Button
+      <ChipGroup label="نوع الحساب">
+        {subjectChips.map((chip) => (
+          <FilterChip
+            key={chip.value || "all"}
+            active={filters.subject === chip.value}
+            onClick={() => change({ ...filters, subject: chip.value })}
+          >
+            {chip.label}
+          </FilterChip>
+        ))}
+        <FilterFlag
           size="sm"
-          variant="secondary"
-          aria-pressed={filters.isNew}
+          active={filters.isNew}
           icon={<Sparkle className="size-4" />}
-          className={cn(
-            "rounded-full",
-            filters.isNew
-              ? "border-brand bg-brand-soft text-brand hover:bg-brand-soft active:bg-brand-soft"
-              : "border-dashed border-neutral-400 font-medium text-neutral-700",
-          )}
+          className="rounded-full"
           onClick={() => change({ ...filters, isNew: !filters.isNew })}
         >
           جديدة · آخر 7 أيام
-          {filters.isNew && <X aria-hidden className="size-3.5" />}
-        </Button>
-      </div>
-      {body}
+        </FilterFlag>
+      </ChipGroup>
+      <ListView
+        query={query}
+        items={requests}
+        skeleton={<ByWidth cards={<DeletionRequestCardsSkeleton />} table={<DeletionRequestsTableSkeleton />} />}
+        empty={
+          filters.isNew ? (
+            <EmptyState
+              icon={<UserMinus />}
+              title="لا توجد طلبات جديدة بهذه الفلاتر"
+              description="لم يصل طلب بهذه الفلاتر خلال آخر 7 أيام."
+              action={
+                <Button variant="secondary" size="sm" onClick={() => change(noFilters)}>
+                  مسح الفلاتر
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState icon={<UserMinus />} title={empty.title} description={empty.description} />
+          )
+        }
+      >
+        <ByWidth cards={<DeletionRequestCards {...listProps} />} table={<DeletionRequestsTable {...listProps} />} />
+      </ListView>
       {cancelling && (
-        <CancelDeletionDialog requestId={cancelling.id} name={subjectName(cancelling)} onClose={() => setCancelling(null)} />
+        <CancelDeletionDialog
+          requestId={cancelling.id}
+          name={subjectName(cancelling)}
+          onClose={() => setCancelling(null)}
+        />
       )}
     </div>
   );

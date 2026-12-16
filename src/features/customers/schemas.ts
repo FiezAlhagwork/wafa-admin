@@ -1,25 +1,9 @@
 import { z } from "zod";
 import { reasonField } from "@/components/ui";
+import { phoneField } from "@/lib/forms/fields";
 import { todayKey } from "@/lib/format";
 
-// Arabic-Indic digits are typed by some keyboards; the server wants Latin ones
-const toLatinDigits = (value: string) => value.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
-
-/** The two forms the server accepts: `09XXXXXXXX` and `+9639XXXXXXXX`. */
-const SYRIAN_MOBILE = /^(?:09\d{8}|\+9639\d{8})$/;
-
-export const phoneSearchSchema = z.object({
-  phone: z
-    .string()
-    // Spaces and dashes are how people copy numbers; they are removed before checking and sending
-    .transform((value) => toLatinDigits(value).replace(/[\s-]/g, ""))
-    .pipe(
-      z
-        .string()
-        .min(1, "أدخل رقم الهاتف")
-        .regex(SYRIAN_MOBILE, "أدخل الرقم كاملاً: 09XXXXXXXX أو +9639XXXXXXXX"),
-    ),
-});
+export const phoneSearchSchema = z.object({ phone: phoneField });
 export type PhoneSearchInput = z.input<typeof phoneSearchSchema>;
 export type PhoneSearchValues = z.output<typeof phoneSearchSchema>;
 

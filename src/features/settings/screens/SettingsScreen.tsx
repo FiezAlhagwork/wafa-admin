@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Card, ErrorState } from "@/components/ui";
+import { QueryError } from "@/components/ui";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { getErrorMessage } from "@/lib/api/errors";
 import type { PaymentMethod } from "@/lib/api/types";
 import { PaymentMethodsCard } from "../components/PaymentMethodsCard";
 import { SettingsSection, SettingsSectionSkeleton } from "../components/SettingsSection";
@@ -28,17 +27,9 @@ export function SettingsScreen() {
       return ids.map((id) => <SettingsSectionSkeleton key={id} rows={Object.keys(sections[id].fields).length} />);
     }
     if (query.data === undefined) {
-      return (
-        <Card>
-          <ErrorState
-            description={getErrorMessage(query.error)}
-            onRetry={() => void query.refetch()}
-            retrying={query.isFetching}
-          />
-        </Card>
-      );
+      return <QueryError query={query} />;
     }
-    const stored = query.data as Record<string, string | number>;
+    const stored = query.data;
     return (
       <>
         {ids.map((id) => (

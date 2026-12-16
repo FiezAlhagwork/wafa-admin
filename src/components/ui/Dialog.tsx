@@ -51,7 +51,10 @@ export function DialogShell({
     <BaseDialog.Portal>
       <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-ink/40 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
       <BaseDialog.Viewport
-        className={cn("fixed inset-0 z-50 flex justify-center", sheet ? "items-end sm:items-center sm:p-4" : "items-center p-4")}
+        className={cn(
+          "fixed inset-0 z-50 flex justify-center",
+          sheet ? "items-end sm:items-center sm:p-4" : "items-center p-4",
+        )}
       >
         <BaseDialog.Popup
           className={cn(
@@ -61,12 +64,16 @@ export function DialogShell({
             className,
           )}
         >
-          {sheet && <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-neutral-300 sm:hidden" />}
+          {sheet && (
+            <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-neutral-300 sm:hidden" />
+          )}
           <div className={cn("flex items-start gap-4 px-6 pt-6 pb-4", sheet && "max-sm:pt-3")}>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <BaseDialog.Title className="text-lg font-bold text-fg">{title}</BaseDialog.Title>
               {description && (
-                <BaseDialog.Description className="text-sm leading-relaxed text-fg-muted">{description}</BaseDialog.Description>
+                <BaseDialog.Description className="text-sm leading-relaxed text-fg-muted">
+                  {description}
+                </BaseDialog.Description>
               )}
             </div>
             {closeButton && (

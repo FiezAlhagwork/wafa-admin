@@ -18,6 +18,7 @@ import { LookupsScreen } from "@/features/lookups/screens/LookupsScreen";
 import { DeletionRequestsScreen } from "@/features/deletion-requests/screens/DeletionRequestsScreen";
 import { AuditLogScreen } from "@/features/audit-logs/screens/AuditLogScreen";
 import { FinanceScreen } from "@/features/finance/screens/FinanceScreen";
+import { WaitlistScreen } from "@/features/waitlist/screens/WaitlistScreen";
 import type { AdminPermission, AdminRole, AdminUser } from "@/lib/api/types";
 import { AdminContext } from "@/lib/auth/admin-provider";
 import { createQueryClient } from "@/lib/query-client";
@@ -28,6 +29,7 @@ type Page =
   | "payments"
   | "merchants"
   | "customers"
+  | "waitlist"
   | "packages"
   | "settings"
   | "lookups"
@@ -41,6 +43,7 @@ const pages: { id: Page; label: string; path: string }[] = [
   { id: "payments", label: "الدفعات", path: "/admin/payments" },
   { id: "merchants", label: "التجار", path: "/admin/merchants" },
   { id: "customers", label: "الزبائن", path: "/admin/customers" },
+  { id: "waitlist", label: "الانتظار", path: "/admin/waitlist" },
   { id: "packages", label: "الباقات", path: "/admin/packages" },
   { id: "settings", label: "الإعدادات", path: "/admin/settings" },
   { id: "lookups", label: "الأنواع", path: "/admin/lookups" },
@@ -252,6 +255,12 @@ function PreviewPage({ page }: { page: Page }) {
           ) : (
             <CustomerDetailScreen id={customerId} onBack={() => setCustomerId(null)} />
           )}
+        </PermissionGate>
+      );
+    case "waitlist":
+      return (
+        <PermissionGate permission="view-merchants-and-customers">
+          <WaitlistScreen />
         </PermissionGate>
       );
     case "packages":

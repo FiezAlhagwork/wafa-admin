@@ -1,32 +1,16 @@
 import { api } from "@/lib/api/client";
+import { getCursorPage } from "@/lib/api/cursor";
 import type { DeletionRequest, DeletionRequestInput } from "@/lib/api/types";
 import type { DeletionFilters } from "./filters";
 
-const PAGE_SIZE = 20;
-
-export type DeletionRequestsPage = { requests: DeletionRequest[]; nextCursor: string | null };
-
 /** GET /admin/deletion-requests: newest first, by cursor. Every filter is optional ("all" sends nothing). */
-export async function listDeletionRequests({
-  filters,
-  cursor,
-}: {
-  filters: DeletionFilters;
-  cursor?: string;
-}): Promise<DeletionRequestsPage> {
-  const { data } = await api.get<{ data: DeletionRequest[]; meta: { next_cursor: string | null } }>(
-    "/admin/deletion-requests",
-    {
-      params: {
-        status: filters.status || undefined,
-        subject_type: filters.subject || undefined,
-        new: filters.isNew ? 1 : undefined,
-        cursor,
-        limit: PAGE_SIZE,
-      },
-    },
-  );
-  return { requests: data.data, nextCursor: data.meta.next_cursor };
+export function listDeletionRequests(filters: DeletionFilters, cursor?: string) {
+  return getCursorPage("/admin/deletion-requests", {
+    status: filters.status || undefined,
+    subject_type: filters.subject || undefined,
+    new: filters.isNew ? 1 : undefined,
+    cursor,
+  });
 }
 
 /**

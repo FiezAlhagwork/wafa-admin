@@ -1,16 +1,18 @@
 "use client";
 
 import { createElement, type ReactNode } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from "recharts";
-import { ChartBar, Package, Wallet } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
+import { ChartBar, Package, Wallet } from "@phosphor-icons/react/ssr";
 import { Card, CardHeader, Skeleton, StatCard } from "@/components/ui";
 import { MethodIcon } from "@/features/payments/components/PaymentParts";
 import { methodLabels } from "@/features/payments/labels";
 import type { RevenueReport, RevenueTotals } from "@/lib/api/types";
-import { formatCount, formatDay, formatMonth, formatNumber, formatSyp, formatUsd, type CountForms } from "@/lib/format";
+import { formatDay, formatMonth, formatNumber, formatSyp, formatUsd } from "@/lib/format";
+import { paymentCount } from "../labels";
+import type { ChartRow } from "./MonthlyBars";
 
-export const paymentForms: CountForms = ["دفعة واحدة", "دفعتان", "دفعات", "دفعة", "دفعة"];
-const paymentCount = (count: number) => formatCount(count, paymentForms);
+// Loaded when the chart first shows. Its box below keeps the height meanwhile, so nothing moves when it arrives
+const MonthlyBars = dynamic(() => import("./MonthlyBars"), { ssr: false });
 
 /** "1 تشرين الأول 2026 – 24 تشرين الثاني 2026": the days the server actually counted. */
 export const rangeLabel = (report: Pick<RevenueReport, "from" | "to">) =>
@@ -50,9 +52,6 @@ export function RevenueHeadline({ report }: { report: RevenueReport | undefined 
   );
 }
 
-type MonthRow = RevenueReport["by_month"][number];
-type ChartRow = MonthRow & { label: string; bar: number };
-
 /**
  * The pounds of each month as bars. `Number()` gives the bar its height and nothing else: every figure written on the
  * screen comes from the server's string. Under the chart the same months as a list, which is also what a screen reader
@@ -72,21 +71,7 @@ export function MonthlyChart({ report }: { report: RevenueReport }) {
       <CardHeader icon={<ChartBar />} title="حسب الشهر" description="الليرة السورية، حسب يوم القبول." />
       {/* The chart lays out left to right; `reversed` puts the oldest month on the right, as Arabic reads */}
       <div aria-hidden dir="ltr" className="h-64 px-2 pt-5 sm:px-4">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--color-divider)" />
-            <XAxis
-              dataKey="label"
-              reversed
-              tickLine={false}
-              axisLine={false}
-              interval="preserveStartEnd"
-              tick={{ fill: "var(--color-fg-muted)", fontSize: 12 }}
-            />
-            <Tooltip cursor={{ fill: "var(--color-brand-soft)" }} content={MonthTooltip} isAnimationActive={false} />
-            <Bar dataKey="bar" fill="var(--color-brand)" radius={[6, 6, 0, 0]} maxBarSize={48} />
-          </BarChart>
-        </ResponsiveContainer>
+        <MonthlyBars rows={rows} />
       </div>
       <ul className="mt-4 divide-y divide-divider border-t border-divider">
         {/* Newest first in the list, like every other list in the dashboard */}
@@ -101,21 +86,6 @@ export function MonthlyChart({ report }: { report: RevenueReport }) {
         ))}
       </ul>
     </Card>
-  );
-}
-
-// Only what is read here is typed: Recharts passes much more
-function MonthTooltip({ active, payload }: { active?: boolean; payload?: readonly { payload?: unknown }[] }) {
-  const row = payload?.[0]?.payload as ChartRow | undefined;
-  if (!active || !row) return null;
-  return (
-    <div dir="rtl" className="flex flex-col gap-0.5 rounded-xl border border-ink/6 bg-surface px-3 py-2 text-sm shadow-card">
-      <span className="font-bold text-fg">{formatMonth(row.month)}</span>
-      <span className="font-medium text-fg tabular-nums">{formatSyp(row.amount_syp)}</span>
-      <span className="text-xs text-fg-muted tabular-nums">
-        {formatUsd(row.price_usd)} · {paymentCount(row.count)}
-      </span>
-    </div>
   );
 }
 
@@ -159,7 +129,11 @@ export function ReportBreakdowns({ report }: { report: RevenueReport }) {
       <BreakdownCard
         title="حسب الباقة"
         icon={<Package />}
-        rows={report.by_package.map(({ package: pkg, ...totals }) => ({ key: String(pkg.id), label: pkg.name, totals }))}
+        rows={report.by_package.map(({ package: pkg, ...totals }) => ({
+          key: String(pkg.id),
+          label: pkg.name,
+          totals,
+        }))}
       />
       <BreakdownCard
         title="حسب طريقة الدفع"

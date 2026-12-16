@@ -1,7 +1,7 @@
 "use client";
 
 import { createElement } from "react";
-import { Question } from "@phosphor-icons/react";
+import { Question } from "@phosphor-icons/react/ssr";
 import { cn } from "@/lib/cn";
 import { usePhosphor } from "../hooks";
 

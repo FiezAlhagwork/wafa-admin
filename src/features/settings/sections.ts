@@ -5,8 +5,8 @@ import {
   LinkSimple,
   Megaphone,
   Stamp,
-  type Icon,
-} from "@phosphor-icons/react";
+} from "@phosphor-icons/react/ssr";
+import type { Icon } from "@phosphor-icons/react";
 import type { IconTone } from "@/components/ui";
 import { formatCount, formatDayCount, type CountForms } from "@/lib/format";
 import type { AppSettings, BillingSettings } from "@/lib/api/types";
@@ -64,7 +64,14 @@ export const sections = {
     iconTone: "info",
     note: "مدة التجربة للتجارب الجديدة فقط، والمهلة للدفعات التي تُقبل بعد الحفظ. بعد مدة المراجعة تُعلَّم الدفعة المعلّقة متأخرة.",
     fields: {
-      trial_days: { kind: "int", label: "التجربة المجانية", min: 1, max: 90, show: formatDayCount, hint: "بالأيام، من 1 إلى 90." },
+      trial_days: {
+        kind: "int",
+        label: "التجربة المجانية",
+        min: 1,
+        max: 90,
+        show: formatDayCount,
+        hint: "بالأيام، من 1 إلى 90.",
+      },
       grace_days: {
         kind: "int",
         label: "المهلة بعد انتهاء الاشتراك",
@@ -99,8 +106,22 @@ export const sections = {
         show: (value) => (value === 0 ? "بدون انتظار" : formatCount(value, minutes)),
         hint: "لنفس الزبون على نفس البطاقة، بالدقائق من 0 إلى 1440.",
       },
-      card_stamps_min: { kind: "int", label: "أقل عدد طوابع للبطاقة", min: 1, max: 50, show: String, hint: "من 1 إلى 50." },
-      card_stamps_max: { kind: "int", label: "أكبر عدد طوابع للبطاقة", min: 1, max: 50, show: String, hint: "من 1 إلى 50." },
+      card_stamps_min: {
+        kind: "int",
+        label: "أقل عدد طوابع للبطاقة",
+        min: 1,
+        max: 50,
+        show: String,
+        hint: "من 1 إلى 50.",
+      },
+      card_stamps_max: {
+        kind: "int",
+        label: "أكبر عدد طوابع للبطاقة",
+        min: 1,
+        max: 50,
+        show: String,
+        hint: "من 1 إلى 50.",
+      },
       qr_period_seconds: {
         kind: "int",
         label: "عمر رمز QR",

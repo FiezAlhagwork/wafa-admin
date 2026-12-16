@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AdminPaymentAccount, PaymentMethod, UpdatePaymentMethodBody } from "@/lib/api/types";
+import { sortOrderField } from "@/lib/forms/fields";
 
 /** What each method asks for (guide: Sham Cash has an account code and a QR; Al Haram a recipient name and number). */
 export const methodFields: Record<PaymentMethod, { accountLabel: string; recipient: boolean; qr: boolean }> = {
@@ -18,10 +19,7 @@ export function methodSchema(account: AdminPaymentAccount) {
       account: z.string().trim().max(100, "حتى 100 حرف"),
       recipient_name: z.string().trim().max(100, "حتى 100 حرف"),
       note: z.string().trim().max(500, "حتى 500 حرف"),
-      sort_order: z
-        .string()
-        .trim()
-        .refine((value) => /^\d+$/.test(value) && Number(value) <= 1000, "رقم من 0 إلى 1000"),
+      sort_order: sortOrderField(1000, { required: true }),
     })
     // The server refuses an active method without an account; say it here instead of a 422
     .refine((values) => !account.is_active || values.account !== "", {

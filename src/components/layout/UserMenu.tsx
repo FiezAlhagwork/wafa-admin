@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretUpDown, SignOut } from "@phosphor-icons/react";
+import { CaretUpDown, SignOut } from "@phosphor-icons/react/ssr";
 import { Avatar, Badge, Menu, MenuItem, MenuSeparator } from "@/components/ui";
 import { useSignOut } from "@/features/auth/hooks";
 import { useAdmin } from "@/lib/auth/admin-provider";

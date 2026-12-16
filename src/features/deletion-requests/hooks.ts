@@ -1,19 +1,19 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { customersKeys } from "@/features/customers/keys";
 import { merchantsKeys } from "@/features/merchants/keys";
 import { overviewKeys } from "@/features/overview/keys";
+import { useInfiniteList } from "@/lib/hooks/useInfiniteList";
+import { useInvalidate } from "@/lib/hooks/useInvalidate";
 import type { DeletionFilters } from "./filters";
 import { deletionKeys } from "./keys";
 import { cancelMerchantDeletion, deleteCustomer, listDeletionRequests, scheduleMerchantDeletion } from "./services";
 
 export function useDeletionRequests(filters: DeletionFilters) {
-  return useInfiniteQuery({
+  return useInfiniteList({
     queryKey: deletionKeys.list(filters),
-    queryFn: ({ pageParam }) => listDeletionRequests({ filters, cursor: pageParam }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    queryFn: (cursor) => listDeletionRequests(filters, cursor),
   });
 }
 
@@ -21,15 +21,8 @@ export function useDeletionRequests(filters: DeletionFilters) {
  * After any of them: the requests, the merchant or customer it touched, and the home page counts (new requests,
  * merchants waiting for deletion). Runs after a failure too: a 409 means someone else changed it first.
  */
-function useRefreshAfterDeletion() {
-  const queryClient = useQueryClient();
-  return () => {
-    void queryClient.invalidateQueries({ queryKey: deletionKeys.all });
-    void queryClient.invalidateQueries({ queryKey: merchantsKeys.all });
-    void queryClient.invalidateQueries({ queryKey: customersKeys.all });
-    void queryClient.invalidateQueries({ queryKey: overviewKeys.all });
-  };
-}
+const useRefreshAfterDeletion = () =>
+  useInvalidate(deletionKeys.all, merchantsKeys.all, customersKeys.all, overviewKeys.all);
 
 export function useScheduleMerchantDeletion() {
   const refresh = useRefreshAfterDeletion();

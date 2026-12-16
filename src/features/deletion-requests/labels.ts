@@ -1,5 +1,6 @@
 import type { DeletionRequest } from "@/lib/api/types";
 import type { StatusFilter, SubjectFilter } from "./filters";
+import { customerRef, merchantRef } from "@/lib/format";
 
 export const sourceLabels: Record<DeletionRequest["source"], string> = {
   app: "من التطبيق",
@@ -30,7 +31,7 @@ export const emptyStates: Record<StatusFilter, { title: string; description: str
 
 /** "كافيه الياسمين", or "زبون #42" (the API gives no name for a customer). */
 export const subjectName = (request: DeletionRequest) =>
-  request.subject_name ?? (request.subject_type === "customer" ? `زبون #${request.subject_id}` : `تاجر #${request.subject_id}`);
+  request.subject_name ?? (request.subject_type === "customer" ? customerRef(request.subject_id) : merchantRef(request.subject_id));
 
 /**
  * Whether the row can open the account. A deleted customer has no page any more; a merchant always has one (after the

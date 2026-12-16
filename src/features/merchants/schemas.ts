@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { reasonField as reason } from "@/components/ui";
+import { nameField } from "@/lib/forms/fields";
 
 // The server's rules (openapi.yaml), checked before sending. The server checks again; its 422 lands next to the field.
 
 export const identitySchema = z.object({
-  business_name: z.string().trim().min(2, "أدخل اسم النشاط (حرفان على الأقل)").max(80, "الاسم أطول من 80 حرفاً"),
+  business_name: nameField("أدخل اسم النشاط", 80),
   /** The Select works with strings; it becomes a number again when sent. */
   business_type_id: z.string(),
   reason,

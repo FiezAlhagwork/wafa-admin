@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Opener, type OpenTarget } from "./Opener";
 import { Spinner } from "./Spinner";
 import { focusRing } from "./styles";
 
@@ -31,6 +32,15 @@ export type ButtonProps = ComponentProps<"button"> & {
   fullWidth?: boolean;
 };
 
+const buttonClass = (variant: ButtonVariant, size: ButtonSize, fullWidth: boolean) =>
+  cn(
+    "relative inline-flex shrink-0 items-center justify-center rounded-xl font-bold whitespace-nowrap transition-colors select-none",
+    focusRing,
+    buttonVariants[variant],
+    sizes[size],
+    fullWidth && "w-full",
+  );
+
 export function Button({
   variant = "primary",
   size = "md",
@@ -49,13 +59,9 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center rounded-xl font-bold whitespace-nowrap transition-colors select-none",
+        buttonClass(variant, size, fullWidth),
         "disabled:cursor-not-allowed disabled:opacity-50",
         loading && "disabled:cursor-wait disabled:opacity-100",
-        focusRing,
-        buttonVariants[variant],
-        sizes[size],
-        fullWidth && "w-full",
         className,
       )}
       {...props}
@@ -70,5 +76,31 @@ export function Button({
         </span>
       )}
     </button>
+  );
+}
+
+type ButtonLinkProps = Pick<ButtonProps, "variant" | "size" | "icon" | "fullWidth" | "className" | "children"> & {
+  href: string;
+  /** Shows the page in place instead of going to it (the dev preview, which has no pages). */
+  onNavigate?: () => void;
+};
+
+/** A Button that goes to a page: a real link, so it prefetches and opens in a new tab. Same look as Button. */
+export function ButtonLink({
+  variant = "primary",
+  size = "md",
+  icon,
+  fullWidth = false,
+  className,
+  children,
+  ...target
+}: ButtonLinkProps) {
+  return (
+    <Opener target={target satisfies OpenTarget} className={cn(buttonClass(variant, size, fullWidth), className)}>
+      <span className="inline-flex items-center gap-[inherit]">
+        {icon}
+        {children}
+      </span>
+    </Opener>
   );
 }

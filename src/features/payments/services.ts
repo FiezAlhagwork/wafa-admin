@@ -1,28 +1,14 @@
 import { api } from "@/lib/api/client";
+import { getCursorPage } from "@/lib/api/cursor";
 import type { AdminPayment, ListPaymentsQuery, PaymentRejectionReason } from "@/lib/api/types";
-
-const PAGE_SIZE = 20;
-
-export type PaymentsPage = { payments: AdminPayment[]; nextCursor: string | null };
 
 /**
  * GET /admin/payments: PENDING comes oldest first, the rest newest first. `next_cursor: null` = the end. Every filter
  * (search, overdue, duplicate reference, one exact reference) is applied by the server, together.
  */
-export async function listPayments({
-  query,
-  cursor,
-  limit = PAGE_SIZE,
-}: {
-  query: ListPaymentsQuery;
-  cursor?: string;
-  /** How many the server returns (the home page asks for a few). */
-  limit?: number;
-}): Promise<PaymentsPage> {
-  const { data } = await api.get<{ data: AdminPayment[]; meta: { next_cursor: string | null } }>("/admin/payments", {
-    params: { ...query, cursor, limit },
-  });
-  return { payments: data.data, nextCursor: data.meta.next_cursor };
+export function listPayments(query: ListPaymentsQuery, { cursor, limit }: { cursor?: string; limit?: number } = {}) {
+  // `limit`: how many the server returns (the home page asks for a few)
+  return getCursorPage("/admin/payments", { ...query, cursor, limit });
 }
 
 /** GET /admin/payments/{id}: also gives a fresh `proof_url` (signed, valid 30 minutes). */

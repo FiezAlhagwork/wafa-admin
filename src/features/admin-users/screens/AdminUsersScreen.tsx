@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, ShieldCheck } from "@phosphor-icons/react";
-import { Button, ByWidth, Card, EmptyState, ErrorState } from "@/components/ui";
+import dynamic from "next/dynamic";
+import { Plus, ShieldCheck } from "@phosphor-icons/react/ssr";
+import { Button, ByWidth, EmptyState, ListView } from "@/components/ui";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { getErrorMessage } from "@/lib/api/errors";
 import type { AdminUser } from "@/lib/api/types";
 import { useAdmin } from "@/lib/auth/admin-provider";
 import { AdminUserCards, AdminUserCardsSkeleton } from "../components/AdminUserCards";
-import { AdminUserFormDialog } from "../components/AdminUserFormDialog";
 import { AdminUsersTable, AdminUsersTableSkeleton } from "../components/AdminUsersTable";
 import { useAdminUsers } from "../hooks";
+
+const AdminUserFormDialog = dynamic(() => import("../components/AdminUserFormDialog").then((m) => m.AdminUserFormDialog));
 
 /** The accounts that can sign in to the dashboard, and the role of each. No pagination: the list is a small team. */
 export function AdminUsersScreen() {
@@ -18,37 +19,7 @@ export function AdminUsersScreen() {
   const [editing, setEditing] = useState<"new" | AdminUser | null>(null);
   const query = useAdminUsers();
 
-  let body;
-  if (query.isPending) {
-    body = <ByWidth cards={<AdminUserCardsSkeleton />} table={<AdminUsersTableSkeleton />} />;
-  } else if (query.isError && !query.data) {
-    body = (
-      <Card>
-        <ErrorState
-          description={getErrorMessage(query.error)}
-          onRetry={() => void query.refetch()}
-          retrying={query.isFetching}
-        />
-      </Card>
-    );
-  } else if (query.data.length === 0) {
-    body = (
-      <Card>
-        <EmptyState
-          icon={<ShieldCheck />}
-          title="لا توجد حسابات"
-          description="أضف أول حساب إدارة ليتمكن صاحبه من الدخول إلى اللوحة."
-        />
-      </Card>
-    );
-  } else {
-    body = (
-      <ByWidth
-        cards={<AdminUserCards users={query.data} selfId={selfId} onOpen={setEditing} />}
-        table={<AdminUsersTable users={query.data} selfId={selfId} onOpen={setEditing} />}
-      />
-    );
-  }
+  const users = query.data ?? [];
 
   return (
     <div className="flex flex-col gap-5">
@@ -61,7 +32,23 @@ export function AdminUsersScreen() {
           </Button>
         }
       />
-      {body}
+      <ListView
+        query={query}
+        items={users}
+        skeleton={<ByWidth cards={<AdminUserCardsSkeleton />} table={<AdminUsersTableSkeleton />} />}
+        empty={
+          <EmptyState
+            icon={<ShieldCheck />}
+            title="لا توجد حسابات"
+            description="أضف أول حساب إدارة ليتمكن صاحبه من الدخول إلى اللوحة."
+          />
+        }
+      >
+        <ByWidth
+          cards={<AdminUserCards users={users} selfId={selfId} onOpen={setEditing} />}
+          table={<AdminUsersTable users={users} selfId={selfId} onOpen={setEditing} />}
+        />
+      </ListView>
       {editing !== null && (
         // Keyed by account so opening another one starts from its own values
         <AdminUserFormDialog

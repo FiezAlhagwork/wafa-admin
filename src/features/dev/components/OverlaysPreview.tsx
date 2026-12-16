@@ -13,7 +13,7 @@ import {
   SignOut,
   Trash,
   UserCircle,
-} from "@phosphor-icons/react";
+} from "@phosphor-icons/react/ssr";
 import {
   Button,
   ConfirmDialog,

@@ -70,12 +70,7 @@ export function Select<T extends string>({
       </BaseSelect.Trigger>
 
       <BaseSelect.Portal>
-        <BaseSelect.Positioner
-          alignItemWithTrigger={false}
-          sideOffset={6}
-          align="start"
-          className="z-50 outline-none"
-        >
+        <BaseSelect.Positioner alignItemWithTrigger={false} sideOffset={6} align="start" className="z-50 outline-none">
           <BaseSelect.Popup
             className={cn(
               popupSurface,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Storefront, User } from "@phosphor-icons/react";
+import { Storefront, User } from "@phosphor-icons/react/ssr";
 import { Avatar, Button, StatusBadge } from "@/components/ui";
 import type { DeletionRequest } from "@/lib/api/types";
 import { cn } from "@/lib/cn";

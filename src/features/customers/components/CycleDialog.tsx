@@ -1,8 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { DeviceMobile, QrCode, XCircle } from "@phosphor-icons/react";
-import { Dialog, DialogClose, ErrorState, Notice, ReasonOnlyDialog, Skeleton, toast } from "@/components/ui";
+import { DeviceMobile, QrCode, XCircle } from "@phosphor-icons/react/ssr";
+import {
+  Dialog,
+  DialogClose,
+  ErrorState,
+  Notice,
+  ReasonOnlyDialog,
+  Skeleton,
+  Timeline,
+  TimelineItem,
+  toast,
+} from "@/components/ui";
 import { handleActionError } from "@/lib/api/action-errors";
 import { getErrorMessage } from "@/lib/api/errors";
 import type { AdminCardCycle, CycleStamp } from "@/lib/api/types";
@@ -28,8 +38,8 @@ function StampRow({
   const Icon = stamp.method === "qr" ? QrCode : DeviceMobile;
 
   return (
-    <li className="flex gap-3.5">
-      <span aria-hidden className="flex flex-col items-center">
+    <TimelineItem
+      marker={
         <span
           className={cn(
             "flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-black tabular-nums",
@@ -38,12 +48,13 @@ function StampRow({
         >
           {cancelled ? <XCircle weight="bold" className="size-4" /> : number}
         </span>
-        <span className="w-0.5 flex-1 bg-divider" />
-      </span>
-
+      }
+    >
       <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-1.5 pb-4">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className={cn("flex items-center gap-1.5 font-bold text-fg", cancelled && "text-fg-muted line-through")}>
+          <span
+            className={cn("flex items-center gap-1.5 font-bold text-fg", cancelled && "text-fg-muted line-through")}
+          >
             <Icon aria-hidden className="size-4 shrink-0 text-fg-muted" />
             {methodLabels[stamp.method]}
           </span>
@@ -66,7 +77,7 @@ function StampRow({
           </button>
         )}
       </div>
-    </li>
+    </TimelineItem>
   );
 }
 
@@ -97,7 +108,7 @@ function CycleBody({ cycle, onCancelStamp }: { cycle: AdminCardCycle; onCancelSt
         {cycle.stamps.length === 0 ? (
           <p className="text-sm text-fg-muted">لا توجد أختام.</p>
         ) : (
-          <ol>
+          <Timeline>
             {cycle.stamps.map((stamp, index) => {
               const cancelled = stamp.cancelled_at !== null;
               return (
@@ -109,7 +120,7 @@ function CycleBody({ cycle, onCancelStamp }: { cycle: AdminCardCycle; onCancelSt
                 />
               );
             })}
-          </ol>
+          </Timeline>
         )}
       </div>
     </div>
@@ -140,9 +151,7 @@ function CancelStampDialog({ stamp, onClose }: { stamp: CycleStamp; onClose: () 
         )
       }
     >
-      <Notice>
-        لا يُحذف، بل يبقى ظاهراً كطابع ملغى. إذا كان هو الطابع الذي أكمل البطاقة، تعود الدورة لجمع الأختام.
-      </Notice>
+      <Notice>لا يُحذف، بل يبقى ظاهراً كطابع ملغى. إذا كان هو الطابع الذي أكمل البطاقة، تعود الدورة لجمع الأختام.</Notice>
     </ReasonOnlyDialog>
   );
 }
@@ -175,7 +184,11 @@ export function CycleDialog({ cycleId, title, onClose }: CycleDialogProps) {
     );
   } else if (query.data === undefined) {
     body = (
-      <ErrorState description={getErrorMessage(query.error)} onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      <ErrorState
+        description={getErrorMessage(query.error)}
+        onRetry={() => void query.refetch()}
+        retrying={query.isFetching}
+      />
     );
   } else {
     body = <CycleBody cycle={query.data} onCancelStamp={canCancel ? setStampToCancel : undefined} />;

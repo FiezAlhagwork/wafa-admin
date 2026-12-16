@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ClockCounterClockwise } from "@phosphor-icons/react";
+import { ClockCounterClockwise } from "@phosphor-icons/react/ssr";
 import { focusRing } from "@/components/ui";
 import type { AuditSubjectType } from "@/lib/api/types";
 import { usePermission } from "@/lib/auth/can";

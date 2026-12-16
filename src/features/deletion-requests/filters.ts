@@ -1,4 +1,5 @@
 import type { DeletionRequest } from "@/lib/api/types";
+import { oneOf, toSearch } from "@/lib/url";
 
 export type StatusFilter = DeletionRequest["status"] | "";
 export type SubjectFilter = DeletionRequest["subject_type"] | "";
@@ -11,25 +12,17 @@ export type DeletionFilters = {
 
 export const noFilters: DeletionFilters = { status: "", subject: "", isNew: false };
 
-const statuses: StatusFilter[] = ["pending", "executed", "cancelled"];
-const subjects: SubjectFilter[] = ["merchant", "customer"];
+const statuses: DeletionRequest["status"][] = ["pending", "executed", "cancelled"];
+const subjects: DeletionRequest["subject_type"][] = ["merchant", "customer"];
 
 /** `?status=pending&type=merchant&new=1`; anything unknown falls back to "all". */
 export function parseFilters(params: URLSearchParams): DeletionFilters {
-  const status = params.get("status") ?? "";
-  const subject = params.get("type") ?? "";
   return {
-    status: statuses.includes(status as StatusFilter) ? (status as StatusFilter) : "",
-    subject: subjects.includes(subject as SubjectFilter) ? (subject as SubjectFilter) : "",
+    status: oneOf(statuses, params.get("status")),
+    subject: oneOf(subjects, params.get("type")),
     isNew: params.get("new") === "1",
   };
 }
 
-export function filtersToSearch({ status, subject, isNew }: DeletionFilters): string {
-  const params = new URLSearchParams();
-  if (status) params.set("status", status);
-  if (subject) params.set("type", subject);
-  if (isNew) params.set("new", "1");
-  const search = params.toString();
-  return search ? `?${search}` : "";
-}
+export const filtersToSearch = ({ status, subject, isNew }: DeletionFilters) =>
+  toSearch({ status, type: subject, new: isNew });

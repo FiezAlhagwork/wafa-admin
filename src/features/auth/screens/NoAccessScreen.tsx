@@ -1,7 +1,7 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { LockKey, SignOut } from "@phosphor-icons/react";
+import { LockKey, SignOut } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui";
 import { FullScreenState } from "../components/FullScreenState";
 import { useSignOut } from "../hooks";

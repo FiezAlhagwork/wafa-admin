@@ -7,11 +7,12 @@ import { createCustomerStore } from "./mock-customers";
 import { createPackageStore, type PackageResult } from "./mock-packages";
 import { createSettingsStore, type MethodResult } from "./mock-settings";
 import { createDeletionStore } from "./mock-deletions";
+import { createWaitlistStore } from "./mock-waitlist";
 import { listAudit } from "./mock-audit";
 import { createFinanceStore } from "./mock-finance";
 import { createLookupStore, type LookupResult } from "./mock-lookups";
 import { createMerchantStore, filterMerchantSeeds, governorates, toMerchant, toMerchantDetail } from "./mock-merchants";
-import type { AdminOverview, AdminPayment, AdminUser } from "@/lib/api/types";
+import type { AddWaitlistBody, AdminOverview, AdminPayment, AdminUser } from "@/lib/api/types";
 
 export type MockScenario = "super_admin" | "admin" | "reviewer" | "support" | "loading" | "error";
 
@@ -200,6 +201,7 @@ function createHandler(scenario: MockScenario): AxiosAdapter {
   const packages = createPackageStore();
   const lookups = createLookupStore();
   const deletions = createDeletionStore();
+  const waitlist = createWaitlistStore();
   const finance = createFinanceStore(payments);
   // The roles with `execute-deletion-requests`, and who the preview acts as (shown as "by" on a request)
   const canDelete = scenario === "super_admin" || scenario === "admin";
@@ -515,6 +517,29 @@ function createHandler(scenario: MockScenario): AxiosAdapter {
         const type = lookups.types().find((item) => item.id === body.business_type_id);
         if (type) seed.type = type.name;
         return respond(config, { data: toMerchantDetail(seed) });
+      }
+    }
+
+    // The waitlist: every role that sees merchants (the reviewer gets 403, like the server)
+    if (url === "/admin/waitlist") {
+      if (scenario === "reviewer") throw failure(config, 403, "FORBIDDEN");
+      if (method === "get") {
+        const q = String(config.params?.q ?? "");
+        if (q.trim().length === 1) throw failure(config, 422, "VALIDATION_FAILED", { fields: { q: ["min"] } });
+        const found = waitlist.list(q);
+        const start = Number(config.params?.cursor ?? 0);
+        const next = start + PAGE_SIZE;
+        return respond(config, {
+          // `total` is the whole list, searching or not
+          data: found.slice(start, next),
+          meta: { next_cursor: next < found.length ? String(next) : null, total: waitlist.list("").length },
+        });
+      }
+      if (method === "post") {
+        const addedBy = scenario === "support" ? { id: 3, name: "كريم الدعم" } : actor;
+        const result = waitlist.add(bodyOf<AddWaitlistBody>(config), lookups.types(), addedBy);
+        if (!result.ok) throw failure(config, 422, "VALIDATION_FAILED", { fields: result.fields });
+        return { ...respond(config, { data: result.data }), status: 201 };
       }
     }
 
