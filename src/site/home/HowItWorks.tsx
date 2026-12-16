@@ -1,4 +1,5 @@
-import { Coffee, Gift, PencilSimpleLine, QrCode, type Icon } from "@phosphor-icons/react/ssr";
+import type { Icon } from "@phosphor-icons/react";
+import { Coffee, Gift, PencilSimpleLine, QrCode } from "@phosphor-icons/react/ssr";
 import { getTranslations } from "next-intl/server";
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
