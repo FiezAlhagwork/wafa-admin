@@ -142,6 +142,66 @@
         "note": "No shop can message you unless you hold its card."
       }
     },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "A plan for your shop",
+      "lead": "Start with a free trial, then pick the plan and length that suit you. The app is always free for your customers.",
+      "trial": "Free trial for {days, plural, one {# day} other {# days}}",
+      "durationsLabel": "Subscription length",
+      "durations": {
+        "1": "1 month",
+        "3": "3 months",
+        "12": "1 year"
+      },
+      "period": {
+        "1": "for 1 month",
+        "3": "for 3 months",
+        "12": "for 1 year"
+      },
+      "cards": "{count, plural, one {# card} other {# cards}}",
+      "campaigns": "{count, plural, =0 {No campaigns} one {# campaign a week} other {# campaigns a week}}",
+      "syp": "{amount} SYP",
+      "sypNote": "The price in Syrian pounds follows today's exchange rate.",
+      "notOffered": "Not available for this length",
+      "cta": "Register your shop",
+      "unavailable": "We can't show the prices right now. Message us and we'll send them to you.",
+      "contact": "Message us on WhatsApp"
+    },
+    "waitlist": {
+      "eyebrow": "Before launch",
+      "title": "Put your shop on the waiting list",
+      "lead": "Leave your details and we'll contact you at launch to set up your shop's account.",
+      "count": "{count, plural, =0 {Be the first shop on the list} one {# shop is waiting} other {# shops are waiting}}",
+      "unavailable": "We can't load the form right now. Message us on WhatsApp and we'll register your shop.",
+      "contact": "Message us on WhatsApp",
+      "form": {
+        "fields": {
+          "ownerName": "Your name",
+          "phone": "Mobile number",
+          "phoneHint": "For example 0933123456",
+          "businessName": "Shop name",
+          "businessType": "Type of business",
+          "governorate": "Governorate",
+          "choose": "Choose"
+        },
+        "submit": "Sign me up",
+        "errors": {
+          "required": "This field is required",
+          "tooShort": "At least 2 characters",
+          "tooLong": "This is too long",
+          "phone": "Enter a Syrian mobile number, like 0933123456",
+          "choose": "Choose from the list",
+          "invalid": "Check this value",
+          "rateLimited": "Too many tries. Please try again in a little while.",
+          "failed": "Couldn't send it. Check your connection and try again."
+        },
+        "success": {
+          "title": "Your shop is on the list",
+          "text": "We'll contact you at launch.",
+          "again": "Register another shop"
+        }
+      }
+    },
     "faq": {
       "eyebrow": "FAQ",
       "title": "Got a question?",
