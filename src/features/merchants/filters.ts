@@ -1,3 +1,5 @@
+import { searchTerm } from "@/lib/search";
+import { oneOf, positiveId, toSearch } from "@/lib/url";
 import type { MerchantsQuery } from "./keys";
 
 /** `""` = every merchant. `NO_PACKAGE` and `NO_PIN` are merchants still registering: they have no status, only a step. */
@@ -22,7 +24,7 @@ export const emptyFilters: MerchantFilters = {
   packageId: null,
 };
 
-const statuses = new Set<string>([
+const statuses: Exclude<StatusFilter, "">[] = [
   "TRIAL",
   "ACTIVE",
   "GRACE",
@@ -32,40 +34,32 @@ const statuses = new Set<string>([
   "DELETED",
   "NO_PACKAGE",
   "NO_PIN",
-]);
-
-const positive = (value: string | null) => {
-  const number = Number(value);
-  return Number.isInteger(number) && number > 0 ? number : null;
-};
+];
 
 /**
  * The filters live in the URL (`?q=&status=&trial_ending=week&governorate_id=&business_type_id=&package_id=`), so a
  * view can be saved and shared (a package's card links to its merchants).
  */
 export function parseFilters(params: URLSearchParams): MerchantFilters {
-  const status = params.get("status") ?? "";
   return {
     q: params.get("q") ?? "",
-    status: statuses.has(status) ? (status as StatusFilter) : "",
+    status: oneOf(statuses, params.get("status")),
     trialEnding: params.get("trial_ending") === "week",
-    governorateId: positive(params.get("governorate_id")),
-    businessTypeId: positive(params.get("business_type_id")),
-    packageId: positive(params.get("package_id")),
+    governorateId: positiveId(params.get("governorate_id")),
+    businessTypeId: positiveId(params.get("business_type_id")),
+    packageId: positiveId(params.get("package_id")),
   };
 }
 
-export function filtersToSearch(filters: MerchantFilters): string {
-  const params = new URLSearchParams();
-  if (filters.q) params.set("q", filters.q);
-  if (filters.status) params.set("status", filters.status);
-  if (filters.trialEnding) params.set("trial_ending", "week");
-  if (filters.governorateId) params.set("governorate_id", String(filters.governorateId));
-  if (filters.businessTypeId) params.set("business_type_id", String(filters.businessTypeId));
-  if (filters.packageId) params.set("package_id", String(filters.packageId));
-  const search = params.toString();
-  return search ? `?${search}` : "";
-}
+export const filtersToSearch = (filters: MerchantFilters) =>
+  toSearch({
+    q: filters.q,
+    status: filters.status,
+    trial_ending: filters.trialEnding ? "week" : null,
+    governorate_id: filters.governorateId,
+    business_type_id: filters.businessTypeId,
+    package_id: filters.packageId,
+  });
 
 export const hasFilters = (filters: MerchantFilters) =>
   filters.q !== "" ||
@@ -78,8 +72,8 @@ export const hasFilters = (filters: MerchantFilters) =>
 /** `q` must be 2–100 characters, so anything shorter is not sent at all (the server would answer 422). */
 export function toQuery(filters: MerchantFilters): MerchantsQuery {
   const query: MerchantsQuery = {};
-  const text = filters.q.trim();
-  if (text.length >= 2) query.q = text.slice(0, 100);
+  const text = searchTerm(filters.q);
+  if (text) query.q = text;
   if (filters.status === "NO_PACKAGE") query.registration_step = "package";
   else if (filters.status === "NO_PIN") query.registration_step = "pin";
   else if (filters.status) query.status = filters.status;

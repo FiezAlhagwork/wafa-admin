@@ -15,10 +15,11 @@ import {
   Storefront,
   Timer,
   Trash,
-} from "@phosphor-icons/react";
+} from "@phosphor-icons/react/ssr";
 import {
   Badge,
   Button,
+  ButtonLink,
   Card,
   CardBody,
   CardHeader,
@@ -42,6 +43,9 @@ import {
   type Status,
 } from "@/components/ui";
 import { todayKey } from "@/lib/format";
+import { DetailPartsPreview } from "../components/DetailPartsPreview";
+import { DialogPartsPreview } from "../components/DialogPartsPreview";
+import { ListPartsPreview } from "../components/ListPartsPreview";
 import { ListsPreview } from "../components/ListsPreview";
 import { OverlaysPreview } from "../components/OverlaysPreview";
 import { PreviewRow as Row, PreviewSection as Section } from "../components/PreviewLayout";
@@ -49,7 +53,10 @@ import { PreviewRow as Row, PreviewSection as Section } from "../components/Prev
 const variants: ButtonVariant[] = ["primary", "accent", "secondary", "ghost", "danger"];
 
 const statusGroups: { title: string; statuses: (Status | null)[] }[] = [
-  { title: "التاجر", statuses: ["TRIAL", "ACTIVE", "GRACE", "EXPIRED", "SUSPENDED", "PENDING_DELETION", "DELETED", null] },
+  {
+    title: "التاجر",
+    statuses: ["TRIAL", "ACTIVE", "GRACE", "EXPIRED", "SUSPENDED", "PENDING_DELETION", "DELETED", null],
+  },
   { title: "الدفعة", statuses: ["PENDING", "APPROVED", "REJECTED"] },
   { title: "طلب الحذف", statuses: ["pending", "executed", "cancelled"] },
   { title: "التنبيهات", statuses: ["overdue", "duplicate_reference"] },
@@ -95,6 +102,20 @@ export function UiPreviewScreen() {
             حذف التاجر
           </Button>
         </Row>
+        {/* A link with the button's look: goes to a page (here it only toasts) */}
+        <Row label="ButtonLink">
+          <ButtonLink variant="accent" size="lg" href="/admin/payments" onNavigate={() => toast.info("طابور المراجعة")}>
+            مراجعة الدفعات
+          </ButtonLink>
+          <ButtonLink
+            variant="secondary"
+            icon={<Storefront className="size-4" />}
+            href="/admin/merchants/1"
+            onNavigate={() => toast.info("صفحة التاجر")}
+          >
+            صفحة التاجر
+          </ButtonLink>
+        </Row>
         <Row label="loading">
           {variants.map((variant) => (
             <Button key={variant} variant={variant} loading>
@@ -123,7 +144,13 @@ export function UiPreviewScreen() {
         {(["sm", "md", "lg"] as const).map((size) => (
           <Row key={size} label={size}>
             {variants.map((variant) => (
-              <IconButton key={variant} variant={variant} size={size} label="تعديل" icon={<PencilSimple className="size-5" />} />
+              <IconButton
+                key={variant}
+                variant={variant}
+                size={size}
+                label="تعديل"
+                icon={<PencilSimple className="size-5" />}
+              />
             ))}
             <IconButton size={size} label="تحميل" icon={<Eye className="size-5" />} loading />
             <IconButton size={size} label="غير متاح" icon={<DotsThreeVertical className="size-5" />} disabled />
@@ -224,14 +251,24 @@ export function UiPreviewScreen() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard label="طوابع اليوم" value="2,317" icon={<Seal />} tone="accent" hint="+8% عن أمس" />
           <StatCard label="التجار الفعّالون" value="1,248" icon={<Storefront />} hint="+12 هذا الأسبوع" />
-          <StatCard label="دفعات بانتظار المراجعة" value="7" icon={<CreditCard />} tone="warning" hint="3 منها متأخرة" />
+          <StatCard
+            label="دفعات بانتظار المراجعة"
+            value="7"
+            icon={<CreditCard />}
+            tone="warning"
+            hint="3 منها متأخرة"
+          />
           <StatCard label="تجارب تنتهي هذا الأسبوع" value="—" icon={<Timer />} loading />
         </div>
         <Card>
           <CardHeader
             title="آخر الدفعات"
             description="الدفعات المرسلة خلال آخر 24 ساعة."
-            actions={<Button variant="secondary" size="sm">عرض الكل</Button>}
+            actions={
+              <Button variant="secondary" size="sm">
+                عرض الكل
+              </Button>
+            }
           />
           <CardBody className="flex flex-col gap-3">
             <Skeleton className="h-4 w-3/4" />
@@ -260,7 +297,11 @@ export function UiPreviewScreen() {
               icon={<MagnifyingGlass />}
               title="لا توجد نتائج"
               description="لا يوجد تجار يطابقون هذه الفلاتر."
-              action={<Button variant="secondary" size="sm">مسح الفلاتر</Button>}
+              action={
+                <Button variant="secondary" size="sm">
+                  مسح الفلاتر
+                </Button>
+              }
             />
           </Card>
           <Card>
@@ -284,6 +325,9 @@ export function UiPreviewScreen() {
         <p className="text-fg-muted">مكوّنات الـ Shell والقوائم.</p>
       </header>
       <ListsPreview />
+      <ListPartsPreview />
+      <DialogPartsPreview />
+      <DetailPartsPreview />
     </main>
   );
 }

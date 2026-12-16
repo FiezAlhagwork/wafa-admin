@@ -1,6 +1,7 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInfiniteList } from "@/lib/hooks/useInfiniteList";
 import type { DayRange } from "./filters";
 import { financeKeys, type HistoryParams } from "./keys";
 import { getRevenueReport, listPaymentHistory } from "./services";
@@ -11,11 +12,9 @@ export function useRevenueReport(range: DayRange, enabled = true) {
 }
 
 export function usePaymentHistory(params: HistoryParams, enabled = true) {
-  return useInfiniteQuery({
+  return useInfiniteList({
     queryKey: financeKeys.history(params),
-    queryFn: ({ pageParam }) => listPaymentHistory({ params, cursor: pageParam }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    queryFn: (cursor) => listPaymentHistory(params, cursor),
     enabled,
   });
 }

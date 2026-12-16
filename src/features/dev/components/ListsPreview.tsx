@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Storefront } from "@phosphor-icons/react";
+import { Plus, Storefront } from "@phosphor-icons/react/ssr";
 import {
   Avatar,
   Button,

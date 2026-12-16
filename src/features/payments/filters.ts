@@ -1,4 +1,6 @@
 import type { ListPaymentsQuery, PaymentStatus } from "@/lib/api/types";
+import { searchTerm } from "@/lib/search";
+import { toSearch } from "@/lib/url";
 import { statusTabs } from "./labels";
 
 export type PaymentFilters = {
@@ -25,23 +27,21 @@ export function parseFilters(params: URLSearchParams): PaymentFilters {
   };
 }
 
-export function filtersToSearch({ status, q, overdue, duplicate }: PaymentFilters): string {
-  const params = new URLSearchParams();
-  if (status !== "PENDING") params.set("status", status);
-  if (q) params.set("q", q);
-  if (overdue && status === "PENDING") params.set("overdue", "1");
-  if (duplicate) params.set("duplicate_reference", "1");
-  const search = params.toString();
-  return search ? `?${search}` : "";
-}
+export const filtersToSearch = ({ status, q, overdue, duplicate }: PaymentFilters) =>
+  toSearch({
+    status: status === "PENDING" ? null : status,
+    q,
+    overdue: overdue && status === "PENDING",
+    duplicate_reference: duplicate,
+  });
 
-export const hasFilters = ({ q, overdue, duplicate }: PaymentFilters) => q.trim().length >= 2 || overdue || duplicate;
+export const hasFilters = ({ q, overdue, duplicate }: PaymentFilters) => !!searchTerm(q) || overdue || duplicate;
 
 /** What the server gets. A one-letter search is not sent at all. */
 export function toQuery({ status, q, overdue, duplicate }: PaymentFilters): ListPaymentsQuery {
   const query: ListPaymentsQuery = { status };
-  const text = q.trim();
-  if (text.length >= 2) query.q = text.slice(0, 100);
+  const text = searchTerm(q);
+  if (text) query.q = text;
   if (overdue && status === "PENDING") query.overdue = 1;
   if (duplicate) query.duplicate_reference = 1;
   return query;

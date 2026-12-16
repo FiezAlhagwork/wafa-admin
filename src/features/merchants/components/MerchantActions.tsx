@@ -1,7 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CalendarPlus, DotsThreeVertical, PauseCircle, PencilSimple, PlayCircle, Trash } from "@phosphor-icons/react";
+import {
+  CalendarPlus,
+  DotsThreeVertical,
+  PauseCircle,
+  PencilSimple,
+  PlayCircle,
+  Trash,
+} from "@phosphor-icons/react/ssr";
 import { Button, Menu, MenuItem } from "@/components/ui";
 import type { AdminMerchantDetail } from "@/lib/api/types";
 import { usePermission } from "@/lib/auth/can";

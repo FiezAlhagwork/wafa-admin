@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nameField, sortOrderField } from "@/lib/forms/fields";
 import { ICON_KEY_PATTERN } from "./icon-key";
 
 /**
@@ -7,7 +8,7 @@ import { ICON_KEY_PATTERN } from "./icon-key";
  */
 export const lookupSchema = (withKey: boolean) =>
   z.object({
-    name: z.string().trim().min(2, "أدخل الاسم (حرفان على الأقل)").max(100, "الاسم طويل جداً"),
+    name: nameField("أدخل الاسم", 100),
     key: withKey
       ? z
           .string()
@@ -16,10 +17,7 @@ export const lookupSchema = (withKey: boolean) =>
           .max(64, "الاسم طويل جداً")
           .regex(ICON_KEY_PATTERN, "حروف إنجليزية صغيرة وأرقام و- فقط، مثل fork-knife")
       : z.string(),
-    sort_order: z
-      .string()
-      .trim()
-      .refine((value) => value === "" || (/^\d+$/.test(value) && Number(value) <= 65535), "رقم من 0 إلى 65535"),
+    sort_order: sortOrderField(65535),
   });
 
 export type LookupFormValues = z.infer<ReturnType<typeof lookupSchema>>;

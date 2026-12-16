@@ -84,7 +84,9 @@ function ToastList() {
             <BaseToast.Description className="text-sm text-fg-muted" />
           </div>
           <BaseToast.Close
-            render={<IconButton label="إغلاق" icon={<X className="size-4" />} size="sm" className="-me-1.5 -mt-1.5 size-7" />}
+            render={
+              <IconButton label="إغلاق" icon={<X className="size-4" />} size="sm" className="-me-1.5 -mt-1.5 size-7" />
+            }
           />
         </BaseToast.Content>
       </BaseToast.Root>

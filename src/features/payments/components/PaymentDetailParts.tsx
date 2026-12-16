@@ -1,23 +1,16 @@
 "use client";
 
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { createElement, useState, type MouseEvent } from "react";
 import Image from "next/image";
-import { ArrowClockwise, ImageBroken } from "@phosphor-icons/react";
-import { Button, focusRing, Skeleton } from "@/components/ui";
+import { ArrowClockwise, ImageBroken } from "@phosphor-icons/react/ssr";
+import { Badge, Button, CopyValue, DetailList, DetailRow, focusRing, Skeleton } from "@/components/ui";
+import type { AdminPayment } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
-import { formatDateTime, formatRelativeDays } from "@/lib/format";
+import { formatDateTime, formatRate, formatRelativeDays, formatSyp, formatUsd } from "@/lib/format";
+import { formatDuration, methodLabels, rejectionReasonLabels } from "../labels";
+import { MethodIcon } from "./PaymentParts";
 
 // The pieces of a payment's details, shared by the review dialog (the queue) and the read-only one (the finance history).
-
-/** One line of the details: the name at the start, the value at the end. Values stay on one line unless they must wrap. */
-export function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4 px-3 py-2.5 text-sm">
-      <dt className="shrink-0 text-fg-muted">{label}</dt>
-      <dd className="min-w-0 text-end font-medium text-fg">{children}</dd>
-    </div>
-  );
-}
 
 /** A date on one line ("14 نوفمبر 2026، 9:18 ص") with how long ago, so it never breaks across lines. */
 export function When({ iso }: { iso: string }) {
@@ -92,7 +85,11 @@ export function ProofImage({ url, loading, refreshing, onRefresh, fetchFreshUrl 
       rel="noreferrer"
       onClick={(event) => void openFull(event)}
       aria-label="فتح صورة الإثبات بحجم كامل في تبويب جديد"
-      className={cn("relative block overflow-hidden rounded-lg border border-border bg-neutral-50", proofBox, focusRing)}
+      className={cn(
+        "relative block overflow-hidden rounded-lg border border-border bg-neutral-50",
+        proofBox,
+        focusRing,
+      )}
     >
       {/* The URL is signed and expires: no point optimizing or caching it */}
       <Image
@@ -104,5 +101,80 @@ export function ProofImage({ url, loading, refreshing, onRefresh, fetchFreshUrl 
         onError={() => setBroken(true)}
       />
     </a>
+  );
+}
+
+type PaymentDetailsBodyProps = {
+  payment: AdminPayment;
+  /** "المبلغ المطلوب" in the queue (the number to match against the account), "المبلغ" in the history. */
+  amountLabel: string;
+  proof: ProofImageProps & { key: string };
+};
+
+/**
+ * The payment itself: proof picture, amount and details. Small screens: amount, picture, details. From `md`: the picture
+ * on the start side, amount and details beside it. Who reviewed it shows once it is no longer pending.
+ */
+export function PaymentDetailsBody({ payment, amountLabel, proof: { key, ...proof } }: PaymentDetailsBodyProps) {
+  const reviewed = payment.status !== "PENDING";
+
+  return (
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-5 md:items-start md:gap-x-6">
+      <div className="order-2 md:order-0 md:col-span-2 md:row-span-2">
+        <ProofImage key={key} {...proof} />
+      </div>
+
+      <div className="order-1 rounded-lg border border-border bg-neutral-50 p-3 md:order-0 md:col-span-3">
+        <p className="text-xs text-fg-muted">{amountLabel}</p>
+        <p className="text-2xl font-semibold tabular-nums text-fg">{formatSyp(payment.amount_syp)}</p>
+        <p className="text-sm tabular-nums text-fg-muted">
+          {formatUsd(payment.price_usd)} · سعر الصرف {formatRate(payment.exchange_rate)}
+        </p>
+      </div>
+
+      <DetailList className="order-3 md:order-0 md:col-span-3">
+        <DetailRow label="الباقة">
+          {payment.package.name} · {formatDuration(payment.duration_months)}
+        </DetailRow>
+        <DetailRow label="طريقة الدفع">
+          <Badge tone="neutral" icon={createElement(MethodIcon[payment.method])}>
+            {methodLabels[payment.method]}
+          </Badge>
+        </DetailRow>
+        <DetailRow label="رقم المرجع">
+          {payment.reference ? (
+            <CopyValue value={payment.reference} label="نسخ رقم المرجع" />
+          ) : (
+            <span className="text-fg-muted">—</span>
+          )}
+        </DetailRow>
+        <DetailRow label="أُرسلت">
+          <When iso={payment.created_at} />
+        </DetailRow>
+        {payment.merchant?.email && (
+          <DetailRow label="البريد">
+            <bdi dir="ltr" className="block truncate">
+              {payment.merchant.email}
+            </bdi>
+          </DetailRow>
+        )}
+        {reviewed && (
+          <>
+            {payment.rejection_reason && (
+              <DetailRow label="سبب الرفض">{rejectionReasonLabels[payment.rejection_reason]}</DetailRow>
+            )}
+            <DetailRow label="راجعها">{payment.reviewed_by?.name ?? "—"}</DetailRow>
+            <DetailRow label="تاريخ المراجعة">
+              {payment.reviewed_at ? <When iso={payment.reviewed_at} /> : "—"}
+            </DetailRow>
+            {payment.period_starts_at && (
+              <DetailRow label="بداية الفترة">
+                <When iso={payment.period_starts_at} />
+              </DetailRow>
+            )}
+          </>
+        )}
+      </DetailList>
+    </div>
   );
 }

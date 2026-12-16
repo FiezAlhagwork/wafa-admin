@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Copy } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { Check, Copy } from "@phosphor-icons/react/ssr";
 import { IconButton } from "./IconButton";
 import { toast } from "./Toast";
 
@@ -15,11 +15,17 @@ type CopyValueProps = {
 export function CopyValue({ value, label }: CopyValueProps) {
   const [copied, setCopied] = useState(false);
 
+  // "Copied" goes back after 1.5s. The timer is cleared if the button goes first (its dialog closed)
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
     } catch {
       // Clipboard needs a secure page and the user's permission: say so instead of failing silently
       toast.error("تعذّر النسخ", { description: "انسخ الرقم يدوياً." });

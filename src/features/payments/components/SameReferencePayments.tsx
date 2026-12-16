@@ -1,9 +1,9 @@
 "use client";
 
-import { CopySimple } from "@phosphor-icons/react";
+import { CopySimple } from "@phosphor-icons/react/ssr";
 import { Avatar, Button, IconTile, Skeleton, StatusBadge } from "@/components/ui";
 import type { AdminPayment } from "@/lib/api/types";
-import { formatDate, formatSyp, formatUsd } from "@/lib/format";
+import { formatDate, formatSyp, formatUsd, UNKNOWN_MERCHANT } from "@/lib/format";
 import { useSameReference } from "../hooks";
 import { formatDuration } from "../labels";
 
@@ -15,7 +15,7 @@ export function SameReferencePayments({ payment }: { payment: AdminPayment }) {
   const query = useSameReference(payment.reference, payment.duplicate_reference);
   if (!payment.duplicate_reference || !payment.reference) return null;
 
-  const others = query.data?.payments.filter((item) => item.id !== payment.id) ?? [];
+  const others = query.data?.items.filter((item) => item.id !== payment.id) ?? [];
 
   return (
     <section aria-labelledby="same-reference-title" className="flex flex-col gap-3 rounded-lg border border-warning/30 p-3">
@@ -48,7 +48,7 @@ export function SameReferencePayments({ payment }: { payment: AdminPayment }) {
               />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-bold text-fg">
-                  {item.merchant?.business_name ?? "تاجر غير معروف"}
+                  {item.merchant?.business_name ?? UNKNOWN_MERCHANT}
                   {item.merchant?.id === payment.merchant?.id && <span className="ms-2 text-xs font-medium text-fg-muted">(نفس التاجر)</span>}
                 </span>
                 <span className="text-xs tabular-nums text-fg-muted">

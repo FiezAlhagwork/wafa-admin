@@ -1,13 +1,12 @@
 "use client";
 
-import { useId, type ComponentProps, type FormEventHandler, type ReactNode } from "react";
+import type { ComponentProps, FormEventHandler, ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch, type UseFormSetError } from "react-hook-form";
 import { z } from "zod";
-import { cn } from "@/lib/cn";
-import { Button } from "./Button";
-import { Dialog } from "./Dialog";
+import { CharCounter } from "./CharCounter";
 import { Field } from "./Field";
+import { FormDialog } from "./FormDialog";
 import { Textarea } from "./Textarea";
 
 /** The server's limits for `reason` (ReasonInput): after trimming, 3 to 255 characters. */
@@ -60,50 +59,31 @@ export function ReasonDialog({
   reasonPlaceholder = "اكتب السبب كما سيُقرأ لاحقاً في سجل التدقيق…",
   children,
 }: ReasonDialogProps) {
-  const formId = useId();
-
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => !open && onClose()}
-      size="md"
-      sheet
+    <FormDialog
       title={title}
       description={description}
-      dismissible={!loading}
-      footer={
-        <>
-          <Button variant="secondary" disabled={loading} onClick={onClose}>
-            إلغاء
-          </Button>
-          <Button type="submit" form={formId} variant={tone} loading={loading}>
-            {confirmLabel}
-          </Button>
-        </>
-      }
+      busy={loading}
+      submitLabel={confirmLabel}
+      tone={tone}
+      onSubmit={onSubmit}
+      onClose={onClose}
     >
-      <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        {children}
-        <Field
-          label={reasonLabel}
-          required
-          disabled={loading}
-          error={reasonError}
-          hint={
-            <span className="flex items-start justify-between gap-3">
-              <span>يُسجَّل في سجل التدقيق مع اسمك.</span>
-              <span className={cn("shrink-0 tabular-nums", reasonLength > REASON_MAX && "text-danger")}>
-                <bdi dir="ltr">
-                  {reasonLength}/{REASON_MAX}
-                </bdi>
-              </span>
-            </span>
-          }
-        >
-          <Textarea rows={3} maxLength={REASON_MAX} placeholder={reasonPlaceholder} {...reasonProps} />
-        </Field>
-      </form>
-    </Dialog>
+      {children}
+      <Field
+        label={reasonLabel}
+        required
+        disabled={loading}
+        error={reasonError}
+        hint={
+          <CharCounter length={reasonLength} max={REASON_MAX}>
+            يُسجَّل في سجل التدقيق مع اسمك.
+          </CharCounter>
+        }
+      >
+        <Textarea rows={3} maxLength={REASON_MAX} placeholder={reasonPlaceholder} {...reasonProps} />
+      </Field>
+    </FormDialog>
   );
 }
 

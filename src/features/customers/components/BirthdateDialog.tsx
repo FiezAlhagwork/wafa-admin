@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { Field, Input, Notice, ReasonDialog, toast } from "@/components/ui";
 import { handleActionError } from "@/lib/api/action-errors";
-import { getErrorMessage, toApiError } from "@/lib/api/errors";
+import { getErrorMessage, isErrorCode } from "@/lib/api/errors";
 import type { AdminCustomer } from "@/lib/api/types";
 import { todayKey } from "@/lib/format";
 import { useUpdateCustomerBirthdate } from "../hooks";
@@ -38,7 +38,7 @@ export function BirthdateDialog({ customer, onClose }: BirthdateDialogProps) {
         },
         onError: (error) => {
           // Under the minimum age: next to the date, not a toast
-          if (toApiError(error).code === "UNDER_AGE") {
+          if (isErrorCode(error, "UNDER_AGE")) {
             form.setError("birthdate", { message: getErrorMessage(error) });
             return;
           }

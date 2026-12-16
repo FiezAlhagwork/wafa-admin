@@ -8,8 +8,6 @@ export async function listLookups(kind: LookupKind): Promise<AdminLookup[]> {
   return data.data;
 }
 
-export const listBusinessTypes = () => listLookups("types");
-
 /** A business type takes no `key`; an icon must have one (a Phosphor icon name, fixed once created). */
 export type CreateLookupBody = Omit<CreateIconBody, "key"> & { key?: string };
 

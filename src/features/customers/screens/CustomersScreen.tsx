@@ -1,13 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, CaretLeft, MagnifyingGlass, UserCircle } from "@phosphor-icons/react";
+import { ArrowRight, CaretLeft, MagnifyingGlass, UserCircle } from "@phosphor-icons/react/ssr";
 import { useForm } from "react-hook-form";
-import { Avatar, Button, Card, EmptyState, ErrorState, Field, Input, Latin, Skeleton } from "@/components/ui";
+import {
+  Avatar,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  Latin,
+  Opener,
+  QueryError,
+  Skeleton,
+  type OpenTarget,
+} from "@/components/ui";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { getErrorMessage } from "@/lib/api/errors";
 import type { AdminCustomer } from "@/lib/api/types";
 import { usePermission } from "@/lib/auth/can";
 import { formatDate } from "@/lib/format";
@@ -17,12 +27,11 @@ import { useCustomerSearch } from "../hooks";
 import { phoneSearchSchema, type PhoneSearchInput, type PhoneSearchValues } from "../schemas";
 
 /** The one result: the whole card opens the customer. */
-function CustomerResult({ customer, onOpen }: { customer: AdminCustomer; onOpen: () => void }) {
+function CustomerResult({ customer, open }: { customer: AdminCustomer; open: OpenTarget }) {
   return (
     <Card className="overflow-hidden">
-      <button
-        type="button"
-        onClick={onOpen}
+      <Opener
+        target={open}
         className="flex w-full cursor-pointer items-center gap-4 p-5 text-start transition-colors outline-none hover:bg-neutral-50 focus-visible:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
       >
         <Avatar name={customer.name ?? ""} seed={customer.id} size="lg" />
@@ -39,13 +48,13 @@ function CustomerResult({ customer, onOpen }: { customer: AdminCustomer; onOpen:
           </span>
         </div>
         <CaretLeft aria-hidden className="size-5 shrink-0 text-fg-subtle" />
-      </button>
+      </Opener>
     </Card>
   );
 }
 
 type CustomersScreenProps = {
-  /** Opens a customer. By default `/admin/customers/{id}`; the dev preview passes its own. */
+  /** Shows a customer in place of their page `/admin/customers/{id}` (the dev preview, which has no pages). */
   onOpen?: (id: number) => void;
 };
 
@@ -55,7 +64,6 @@ type CustomersScreenProps = {
  * admin), every customer is listed under the search too, with a search by name.
  */
 export function CustomersScreen({ onOpen }: CustomersScreenProps) {
-  const router = useRouter();
   const canBrowse = usePermission("browse-customers");
   const [phone, setPhone] = useState<string | null>(null);
   const search = useCustomerSearch(phone);
@@ -70,7 +78,10 @@ export function CustomersScreen({ onOpen }: CustomersScreenProps) {
     setPhone(values.phone);
   });
 
-  const open = (id: number) => (onOpen ? onOpen(id) : router.push(`/admin/customers/${id}`));
+  const open = (customer: AdminCustomer): OpenTarget => ({
+    href: `/admin/customers/${customer.id}`,
+    onNavigate: onOpen && (() => onOpen(customer.id)),
+  });
 
   // Back from a phone result to the full list
   const backToList = () => {
@@ -80,7 +91,7 @@ export function CustomersScreen({ onOpen }: CustomersScreenProps) {
 
   let result;
   if (phone === null && canBrowse) {
-    result = <AllCustomers onOpen={(customer) => open(customer.id)} />;
+    result = <AllCustomers open={open} />;
   } else if (phone === null) {
     result = (
       <Card>
@@ -102,15 +113,7 @@ export function CustomersScreen({ onOpen }: CustomersScreenProps) {
       </Card>
     );
   } else if (search.isError) {
-    result = (
-      <Card>
-        <ErrorState
-          description={getErrorMessage(search.error)}
-          onRetry={() => void search.refetch()}
-          retrying={search.isFetching}
-        />
-      </Card>
-    );
+    result = <QueryError query={search} />;
   } else if (search.data === null) {
     result = (
       <Card>
@@ -123,14 +126,19 @@ export function CustomersScreen({ onOpen }: CustomersScreenProps) {
     );
   } else {
     const customer = search.data;
-    result = <CustomerResult customer={customer} onOpen={() => open(customer.id)} />;
+    result = <CustomerResult customer={customer} open={open(customer)} />;
   }
 
   if (phone !== null && canBrowse) {
     result = (
       <div className="flex flex-col gap-3">
         <div>
-          <Button variant="ghost" size="sm" icon={<ArrowRight className="size-4 rtl:-scale-x-100" />} onClick={backToList}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<ArrowRight className="size-4 rtl:-scale-x-100" />}
+            onClick={backToList}
+          >
             رجوع إلى كل الزبائن
           </Button>
         </div>
@@ -174,7 +182,9 @@ export function CustomersScreen({ onOpen }: CustomersScreenProps) {
         </form>
       </Card>
 
-      <div className={search.isFetching && !search.isPending ? "opacity-60 transition-opacity" : undefined}>{result}</div>
+      <div className={search.isFetching && !search.isPending ? "opacity-60 transition-opacity" : undefined}>
+        {result}
+      </div>
     </div>
   );
 }

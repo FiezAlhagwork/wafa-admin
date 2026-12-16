@@ -53,6 +53,9 @@ export type CycleStamp = AdminCardCycle["stamps"][number];
 export type UpdateCustomerBirthdateBody =
   operations["adminUpdateCustomerBirthdate"]["requestBody"]["content"]["application/json"];
 
+export type WaitlistEntry = Schemas["WaitlistEntry"];
+export type AddWaitlistBody = operations["adminAddWaitlistEntry"]["requestBody"]["content"]["application/json"];
+
 export type AdminPackage = Schemas["AdminPackage"];
 export type PackageDuration = AdminPackage["prices"][number]["duration_months"];
 export type CreatePackageBody = operations["adminCreatePackage"]["requestBody"]["content"]["application/json"];

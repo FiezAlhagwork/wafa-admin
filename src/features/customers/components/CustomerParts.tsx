@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui";
+import { Badge, ProgressBar } from "@/components/ui";
 import type { AdminCustomer, CustomerCycle } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
@@ -39,19 +39,9 @@ export function StampsProgress({
   required: number;
   className?: string;
 }) {
-  const percent = required > 0 ? Math.min(100, (count * 100) / required) : 0;
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <span
-        role="progressbar"
-        aria-label="الأختام"
-        aria-valuenow={count}
-        aria-valuemin={0}
-        aria-valuemax={required}
-        className="block h-2 flex-1 overflow-hidden rounded-full bg-neutral-100"
-      >
-        <span className="block h-full rounded-full bg-teal" style={{ width: `${percent}%` }} />
-      </span>
+      <ProgressBar value={count} max={required} label="الأختام" tone="teal" className="flex-1" />
       <span className="shrink-0 text-[13px] font-bold text-fg tabular-nums">
         <bdi dir="ltr">
           {count} / {required}

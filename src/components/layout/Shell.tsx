@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { CaretLeft, List, SidebarSimple } from "@phosphor-icons/react";
+import { CaretLeft, List, SidebarSimple } from "@phosphor-icons/react/ssr";
 import { Drawer, IconButton, Tooltip } from "@/components/ui";
 import { findNavGroupItem } from "@/config/navigation";
 import { cn } from "@/lib/cn";
@@ -21,8 +21,17 @@ function readCollapsed(): boolean {
   }
 }
 
+function saveCollapsed(collapsed: boolean) {
+  try {
+    localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
+  } catch {
+    // Not remembered this time: the toggle still works
+  }
+}
+
 const isTypingTarget = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+  target instanceof HTMLElement &&
+  (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /**
  * Sidebar + header + the page. Large screens: a fixed column that folds into an icon rail (Ctrl/⌘+B, remembered).
@@ -40,19 +49,18 @@ export function Shell({ children, pathname: pathnameOverride }: ShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
-    } catch {
-      // Not remembered this time: the toggle still works
-    }
-  }, [collapsed]);
+  // Saved where it changes (the button and the shortcut), not in an effect after every render
+  const toggleCollapsed = () => {
+    setCollapsed(!collapsed);
+    saveCollapsed(!collapsed);
+  };
+  const onShortcut = useEffectEvent(toggleCollapsed);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "b" || isTypingTarget(event.target)) return;
       event.preventDefault();
-      setCollapsed((current) => !current);
+      onShortcut();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -68,7 +76,12 @@ export function Shell({ children, pathname: pathnameOverride }: ShellProps) {
     <div className="min-h-dvh lg:flex lg:h-dvh lg:overflow-hidden">
       {/* The column only clips its fixed-width content as it folds, so the menu never re-lays itself out */}
       <aside
-        className={cn("z-30 hidden shrink-0 overflow-hidden lg:block", "transition-[width]", railMotion, collapsed ? "w-18" : "w-66")}
+        className={cn(
+          "z-30 hidden shrink-0 overflow-hidden lg:block",
+          "transition-[width]",
+          railMotion,
+          collapsed ? "w-18" : "w-66",
+        )}
       >
         <div className="h-full w-66">
           <Sidebar collapsed={collapsed} pathname={pathname} />
@@ -94,7 +107,7 @@ export function Shell({ children, pathname: pathnameOverride }: ShellProps) {
               aria-expanded={!collapsed}
               icon={<SidebarSimple className="size-5 rtl:-scale-x-100" />}
               className="hidden text-fg-muted lg:inline-flex"
-              onClick={() => setCollapsed((value) => !value)}
+              onClick={toggleCollapsed}
             />
           </Tooltip>
           {current && (

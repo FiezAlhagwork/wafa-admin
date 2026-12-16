@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { CaretLeft, Megaphone, Package, Stack, Storefront } from "@phosphor-icons/react";
-import { Badge, IconTile, MetaPill, Skeleton } from "@/components/ui";
+import { CaretLeft, Megaphone, Package, Stack, Storefront } from "@phosphor-icons/react/ssr";
+import { Badge, IconTile, LinkCard, MetaPill, Skeleton } from "@/components/ui";
 import { usePermission } from "@/lib/auth/can";
 import { cn } from "@/lib/cn";
 import { formatNumber, formatUsd } from "@/lib/format";
@@ -16,74 +16,68 @@ export function PackageCard({ pkg, onOpen }: PackageCardProps) {
   const canSeeMerchants = usePermission("view-merchants-and-customers");
   const merchants = `${formatNumber(pkg.merchants_count)} تاجر`;
   return (
-    <li
+    <LinkCard
+      bare
+      label={`تعديل باقة ${pkg.name}`}
+      onClick={() => onOpen(pkg)}
       className={cn(
-        "relative flex flex-col rounded-2xl border shadow-card transition-colors has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-bg",
+        "flex flex-col rounded-2xl border shadow-card",
         pkg.is_active
           ? "border-ink/6 bg-surface hover:border-ink/12"
           : "border-dashed border-border-strong bg-neutral-50 shadow-none",
       )}
+      contentClassName="flex flex-col gap-4 p-5"
     >
-      {/* The tap target covers the card; the content above it ignores the pointer so clicks reach it */}
-      <button
-        type="button"
-        onClick={() => onOpen(pkg)}
-        aria-label={`تعديل باقة ${pkg.name}`}
-        className="absolute inset-0 rounded-2xl outline-none"
-      />
-
-      <div className="pointer-events-none flex flex-col gap-4 p-5">
-        <div className="flex items-start gap-3">
-          <IconTile icon={<Package />} tone={pkg.is_active ? "amber" : "neutral"} />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className={cn("text-lg font-black", pkg.is_active ? "text-fg" : "text-fg-muted")}>{pkg.name}</h2>
-              {!pkg.is_active && <Badge>معطّلة</Badge>}
-            </div>
-            <span className="text-xs text-fg-muted">الترتيب {pkg.sort_order}</span>
+      <div className="flex items-start gap-3">
+        <IconTile icon={<Package />} tone={pkg.is_active ? "amber" : "neutral"} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className={cn("text-lg font-black", pkg.is_active ? "text-fg" : "text-fg-muted")}>{pkg.name}</h2>
+            {!pkg.is_active && <Badge>معطّلة</Badge>}
           </div>
-          <CaretLeft aria-hidden className="mt-2 size-4.5 shrink-0 text-fg-subtle" />
+          <span className="text-xs text-fg-muted">الترتيب {pkg.sort_order}</span>
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          <MetaPill icon={<Stack />}>{cardsLimitLabel(pkg.cards_limit)}</MetaPill>
-          <MetaPill icon={<Megaphone />}>{campaignsLimitLabel(pkg.weekly_campaigns_limit)}</MetaPill>
-          {/* The merchants its limits apply to now: a link to them (above the card's button, so it takes its own clicks) */}
-          {canSeeMerchants && pkg.merchants_count > 0 ? (
-            <Link
-              href={`/admin/merchants?package_id=${pkg.id}`}
-              aria-label={`${merchants} على باقة ${pkg.name}`}
-              className="pointer-events-auto relative inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-[13.5px] font-medium text-brand outline-none transition-colors hover:bg-brand/12 focus-visible:ring-2 focus-visible:ring-focus [&>svg]:size-4"
-            >
-              <Storefront aria-hidden />
-              {merchants}
-            </Link>
-          ) : (
-            <MetaPill icon={<Storefront />}>{pkg.merchants_count > 0 ? merchants : "لا تجار عليها"}</MetaPill>
-          )}
-        </div>
-
-        <dl className="flex flex-col divide-y divide-divider border-t border-divider">
-          {durations.map((months) => {
-            const price = pkg.prices.find((item) => item.duration_months === months)?.price_usd;
-            return (
-              <div key={months} className="flex items-baseline justify-between gap-3 py-2.5 last:pb-0">
-                <dt className="text-sm text-fg-muted">{durationLabels[months]}</dt>
-                <dd>
-                  {price ? (
-                    <span dir="ltr" className={cn("text-xl font-black tabular-nums", !pkg.is_active && "text-fg-muted")}>
-                      {formatUsd(price)}
-                    </span>
-                  ) : (
-                    <span className="text-sm text-fg-muted">غير متاحة</span>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
+        <CaretLeft aria-hidden className="mt-2 size-4.5 shrink-0 text-fg-subtle" />
       </div>
-    </li>
+
+      <div className="flex flex-wrap gap-2">
+        <MetaPill icon={<Stack />}>{cardsLimitLabel(pkg.cards_limit)}</MetaPill>
+        <MetaPill icon={<Megaphone />}>{campaignsLimitLabel(pkg.weekly_campaigns_limit)}</MetaPill>
+        {/* The merchants its limits apply to now: a link to them (above the card's button, so it takes its own clicks) */}
+        {canSeeMerchants && pkg.merchants_count > 0 ? (
+          <Link
+            href={`/admin/merchants?package_id=${pkg.id}`}
+            aria-label={`${merchants} على باقة ${pkg.name}`}
+            className="pointer-events-auto relative inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-[13.5px] font-medium text-brand outline-none transition-colors hover:bg-brand/12 focus-visible:ring-2 focus-visible:ring-focus [&>svg]:size-4"
+          >
+            <Storefront aria-hidden />
+            {merchants}
+          </Link>
+        ) : (
+          <MetaPill icon={<Storefront />}>{pkg.merchants_count > 0 ? merchants : "لا تجار عليها"}</MetaPill>
+        )}
+      </div>
+
+      <dl className="flex flex-col divide-y divide-divider border-t border-divider">
+        {durations.map((months) => {
+          const price = pkg.prices.find((item) => item.duration_months === months)?.price_usd;
+          return (
+            <div key={months} className="flex items-baseline justify-between gap-3 py-2.5 last:pb-0">
+              <dt className="text-sm text-fg-muted">{durationLabels[months]}</dt>
+              <dd>
+                {price ? (
+                  <span dir="ltr" className={cn("text-xl font-black tabular-nums", !pkg.is_active && "text-fg-muted")}>
+                    {formatUsd(price)}
+                  </span>
+                ) : (
+                  <span className="text-sm text-fg-muted">غير متاحة</span>
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </LinkCard>
   );
 }
 

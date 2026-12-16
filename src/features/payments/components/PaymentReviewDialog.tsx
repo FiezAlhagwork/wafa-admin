@@ -1,16 +1,15 @@
 "use client";
 
-import { createElement, useState, type ReactNode } from "react";
-import { Warning } from "@phosphor-icons/react";
-import { Badge, Button, ConfirmDialog, CopyValue, Dialog, StatusBadge, toast } from "@/components/ui";
+import { useState, type ReactNode } from "react";
+import { Warning } from "@phosphor-icons/react/ssr";
+import { Button, ConfirmDialog, Dialog, StatusBadge, toast } from "@/components/ui";
 import { toastActionError } from "@/lib/api/action-errors";
-import { isApiError } from "@/lib/api/errors";
+import { isErrorCode } from "@/lib/api/errors";
 import type { AdminPayment } from "@/lib/api/types";
-import { formatRate, formatSyp, formatUsd } from "@/lib/format";
+import { formatSyp, UNKNOWN_MERCHANT } from "@/lib/format";
 import { useApprovePayment, usePayment } from "../hooks";
-import { formatDuration, methodLabels, rejectionReasonLabels } from "../labels";
-import { ProofImage, Row, When } from "./PaymentDetailParts";
-import { MethodIcon } from "./PaymentParts";
+import { formatDuration } from "../labels";
+import { PaymentDetailsBody } from "./PaymentDetailParts";
 import { RejectPaymentDialog } from "./RejectPaymentDialog";
 import { SameReferencePayments } from "./SameReferencePayments";
 
@@ -38,7 +37,7 @@ function ReviewContent({ payment, onClose }: { payment: AdminPayment; onClose: (
   const proofUrl = query.isSuccess && !query.isPlaceholderData ? query.data.proof_url : null;
 
   const queue = current.status === "PENDING";
-  const merchantName = current.merchant?.business_name ?? "تاجر غير معروف";
+  const merchantName = current.merchant?.business_name ?? UNKNOWN_MERCHANT;
 
   const handleApprove = () =>
     approve.mutate(current.id, {
@@ -50,7 +49,7 @@ function ReviewContent({ payment, onClose }: { payment: AdminPayment; onClose: (
       onError: (error) => {
         toastActionError(error);
         // Someone else decided first: the hook refetches the payment, which then shows its real state
-        if (isApiError(error) && error.code === "PAYMENT_NOT_PENDING") setConfirm(null);
+        if (isErrorCode(error, "PAYMENT_NOT_PENDING")) setConfirm(null);
       },
     });
 
@@ -71,7 +70,12 @@ function ReviewContent({ payment, onClose }: { payment: AdminPayment; onClose: (
       footer={
         queue ? (
           <>
-            <Button variant="danger" className="max-sm:flex-1" disabled={approve.isPending} onClick={() => setConfirm("reject")}>
+            <Button
+              variant="danger"
+              className="max-sm:flex-1"
+              disabled={approve.isPending}
+              onClick={() => setConfirm("reject")}
+            >
               رفض
             </Button>
             <Button className="max-sm:flex-1" onClick={() => setConfirm("approve")}>
@@ -89,71 +93,21 @@ function ReviewContent({ payment, onClose }: { payment: AdminPayment; onClose: (
           </div>
         )}
 
-        {/* Small screens: amount, picture, details. From `md`: the picture on the start side, amount and details beside it */}
-        <div className="flex flex-col gap-4 md:grid md:grid-cols-5 md:items-start md:gap-x-6">
-          <div className="order-2 md:order-0 md:col-span-2 md:row-span-2">
-            <ProofImage
-              key={proofUrl ?? "none"}
-              url={proofUrl}
-              loading={loadingProof}
-              refreshing={query.isFetching}
-              onRefresh={() => void query.refetch()}
-              fetchFreshUrl={async () => {
-                const { data } = await query.refetch();
-                return data?.proof_url ?? null;
-              }}
-            />
-          </div>
-
-          {/* What the money should be: the number to match against the account */}
-          <div className="order-1 rounded-lg border border-border bg-neutral-50 p-3 md:order-0 md:col-span-3">
-            <p className="text-xs text-fg-muted">المبلغ المطلوب</p>
-            <p className="text-2xl font-semibold tabular-nums text-fg">{formatSyp(current.amount_syp)}</p>
-            <p className="text-sm tabular-nums text-fg-muted">
-              {formatUsd(current.price_usd)} · سعر الصرف {formatRate(current.exchange_rate)}
-            </p>
-          </div>
-
-          <dl className="order-3 divide-y divide-border rounded-lg border border-border md:order-0 md:col-span-3">
-            <Row label="الباقة">
-              {current.package.name} · {formatDuration(current.duration_months)}
-            </Row>
-            <Row label="طريقة الدفع">
-              <Badge tone="neutral" icon={createElement(MethodIcon[current.method])}>
-                {methodLabels[current.method]}
-              </Badge>
-            </Row>
-            <Row label="رقم المرجع">
-              {current.reference ? (
-                <CopyValue value={current.reference} label="نسخ رقم المرجع" />
-              ) : (
-                <span className="text-fg-muted">—</span>
-              )}
-            </Row>
-            <Row label="أُرسلت">
-              <When iso={current.created_at} />
-            </Row>
-            {current.merchant?.email && (
-              <Row label="البريد">
-                <bdi dir="ltr" className="block truncate">
-                  {current.merchant.email}
-                </bdi>
-              </Row>
-            )}
-            {!queue && (
-              <>
-                {current.rejection_reason && <Row label="سبب الرفض">{rejectionReasonLabels[current.rejection_reason]}</Row>}
-                <Row label="راجعها">{current.reviewed_by?.name ?? "—"}</Row>
-                <Row label="تاريخ المراجعة">{current.reviewed_at ? <When iso={current.reviewed_at} /> : "—"}</Row>
-                {current.period_starts_at && (
-                  <Row label="بداية الفترة">
-                    <When iso={current.period_starts_at} />
-                  </Row>
-                )}
-              </>
-            )}
-          </dl>
-        </div>
+        <PaymentDetailsBody
+          payment={current}
+          amountLabel="المبلغ المطلوب"
+          proof={{
+            key: proofUrl ?? "none",
+            url: proofUrl,
+            loading: loadingProof,
+            refreshing: query.isFetching,
+            onRefresh: () => void query.refetch(),
+            fetchFreshUrl: async () => {
+              const { data } = await query.refetch();
+              return data?.proof_url ?? null;
+            },
+          }}
+        />
 
         <SameReferencePayments payment={current} />
 

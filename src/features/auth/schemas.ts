@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { emailField } from "@/lib/forms/fields";
 
 export const signInEmailSchema = z.object({
-  email: z.email({ error: (issue) => (issue.input ? "صيغة البريد غير صحيحة" : "أدخل البريد الإلكتروني") }),
+  email: emailField,
 });
 
 export type SignInEmailValues = z.infer<typeof signInEmailSchema>;

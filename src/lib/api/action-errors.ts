@@ -1,6 +1,6 @@
 import type { FieldValues, UseFormSetError } from "react-hook-form";
 import { toast } from "@/components/ui";
-import { applyFieldErrors, getErrorMessage, toApiError } from "./errors";
+import { applyFieldErrors, getErrorMessage, isErrorCode } from "./errors";
 import type { ErrorCode } from "./types";
 
 /**
@@ -8,8 +8,17 @@ import type { ErrorCode } from "./types";
  * so showing them here too would stack two toasts with the same text.
  */
 export function toastActionError(error: unknown) {
-  const { code } = toApiError(error);
-  if (code !== "FORBIDDEN" && code !== "RATE_LIMITED") toast.error(getErrorMessage(error));
+  if (!isErrorCode(error, "FORBIDDEN", "RATE_LIMITED")) toast.error(getErrorMessage(error));
+}
+
+/**
+ * The failure of a form that stays open: a 422 goes next to its field, anything else is a toast. Returns whether the
+ * fields got it, for a form that adds its own text on top (for example a number already on the list).
+ */
+export function handleFormError<T extends FieldValues>(error: unknown, setError: UseFormSetError<T>): boolean {
+  if (applyFieldErrors(error, setError)) return true;
+  toastActionError(error);
+  return false;
 }
 
 /**
@@ -22,8 +31,11 @@ export function handleActionError<T extends FieldValues>(
   error: unknown,
   { setError, onClose, conflicts = [] }: { setError: UseFormSetError<T>; onClose: () => void; conflicts?: ErrorCode[] },
 ) {
-  if (applyFieldErrors(error, setError)) return;
-  toastActionError(error);
-  const { code } = toApiError(error);
-  if (code === "NOT_FOUND" || code === "FORBIDDEN" || (conflicts as string[]).includes(code)) onClose();
+  if (handleFormError(error, setError)) return;
+  closeIfGone(error, onClose, conflicts);
+}
+
+/** Closes a dialog with nothing left to do in it: the item is gone, the role can't, or one of `conflicts`. */
+export function closeIfGone(error: unknown, onClose: () => void, conflicts: ErrorCode[] = []) {
+  if (isErrorCode(error, "NOT_FOUND", "FORBIDDEN", ...conflicts)) onClose();
 }

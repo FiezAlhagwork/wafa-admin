@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Package, Plus } from "@phosphor-icons/react";
-import { Button, Card, EmptyState, ErrorState } from "@/components/ui";
+import dynamic from "next/dynamic";
+import { Package, Plus } from "@phosphor-icons/react/ssr";
+import { Button, Card, EmptyState, QueryError } from "@/components/ui";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { getErrorMessage } from "@/lib/api/errors";
 import type { AdminPackage } from "@/lib/api/types";
 import { PackageCard, PackageCardsSkeleton } from "../components/PackageCard";
-import { PackageFormDialog } from "../components/PackageFormDialog";
 import { usePackages } from "../hooks";
+
+const PackageFormDialog = dynamic(() => import("../components/PackageFormDialog").then((m) => m.PackageFormDialog));
 
 /** The packages merchants subscribe to from the app, with their limits and prices. No pagination: a handful. */
 export function PackagesScreen() {
@@ -25,13 +26,7 @@ export function PackagesScreen() {
     body = <PackageCardsSkeleton />;
   } else if (query.data === undefined) {
     body = (
-      <Card>
-        <ErrorState
-          description={getErrorMessage(query.error)}
-          onRetry={() => void query.refetch()}
-          retrying={query.isFetching}
-        />
-      </Card>
+      <QueryError query={query} />
     );
   } else if (query.data.length === 0) {
     body = (

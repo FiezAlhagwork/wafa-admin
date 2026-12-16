@@ -1,15 +1,13 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
-import { Button, ConfirmDialog, Dialog, Field, Notice, Textarea, toast } from "@/components/ui";
-import { handleActionError, toastActionError } from "@/lib/api/action-errors";
-import { toApiError } from "@/lib/api/errors";
+import { CharCounter, ConfirmDialog, Field, FormDialog, Notice, Textarea, toast } from "@/components/ui";
+import { closeIfGone, handleActionError, toastActionError } from "@/lib/api/action-errors";
 import type { AdminCustomer, AdminMerchantDetail, DeletionRequestInput } from "@/lib/api/types";
-import { cn } from "@/lib/cn";
-import { formatCount, type CountForms } from "@/lib/format";
+import { customerRef, formatCount, type CountForms } from "@/lib/format";
 import { useCancelMerchantDeletion, useDeleteCustomer, useScheduleMerchantDeletion } from "../hooks";
 
 const NOTE_MAX = 255;
@@ -37,8 +35,15 @@ type SourceDialogProps = {
  * asked. A customer deleting from the app never comes through here. The account's own facts and what the deletion does
  * sit above the note. Mounted only while open.
  */
-function DeletionSourceDialog({ title, description, confirmLabel, pending, onClose, onConfirm, children }: SourceDialogProps) {
-  const formId = useId();
+function DeletionSourceDialog({
+  title,
+  description,
+  confirmLabel,
+  pending,
+  onClose,
+  onConfirm,
+  children,
+}: SourceDialogProps) {
   const form = useForm<DeletionFormValues>({ resolver: zodResolver(deletionSchema), defaultValues: { note: "" } });
   const note = useWatch({ control: form.control, name: "note" });
   const errors = form.formState.errors;
@@ -48,51 +53,40 @@ function DeletionSourceDialog({ title, description, confirmLabel, pending, onClo
   );
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => !open && onClose()}
-      size="md"
-      sheet
+    <FormDialog
       title={title}
       description={description}
-      dismissible={!pending}
-      footer={
-        <>
-          <Button variant="secondary" disabled={pending} onClick={onClose}>
-            إلغاء
-          </Button>
-          <Button type="submit" form={formId} variant="danger" loading={pending}>
-            {confirmLabel}
-          </Button>
-        </>
-      }
+      busy={pending}
+      submitLabel={confirmLabel}
+      tone="danger"
+      onSubmit={submit}
+      onClose={onClose}
     >
-      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {children}
-        <Field
-          label="ملاحظة"
-          disabled={pending}
-          error={errors.note?.message}
-          hint={
-            <span className="flex items-start justify-between gap-3">
-              <span>اختيارية، مثل تاريخ الرسالة أو رقم واتساب الذي وصل منه الطلب.</span>
-              <span className={cn("shrink-0 tabular-nums", note.length > NOTE_MAX && "text-danger")}>
-                <bdi dir="ltr">
-                  {note.length}/{NOTE_MAX}
-                </bdi>
-              </span>
-            </span>
-          }
-        >
-          <Textarea rows={2} maxLength={NOTE_MAX} {...form.register("note")} />
-        </Field>
-      </form>
-    </Dialog>
+      {children}
+      <Field
+        label="ملاحظة"
+        disabled={pending}
+        error={errors.note?.message}
+        hint={
+          <CharCounter length={note.length} max={NOTE_MAX}>
+            اختيارية، مثل تاريخ الرسالة أو رقم واتساب الذي وصل منه الطلب.
+          </CharCounter>
+        }
+      >
+        <Textarea rows={2} maxLength={NOTE_MAX} {...form.register("note")} />
+      </Field>
+    </FormDialog>
   );
 }
 
 /** Starts the 30-day waiting period. The ready gifts come first, as the rules ask (`stats.rewards_ready`). */
-export function ScheduleMerchantDeletionDialog({ merchant, onClose }: { merchant: AdminMerchantDetail; onClose: () => void }) {
+export function ScheduleMerchantDeletionDialog({
+  merchant,
+  onClose,
+}: {
+  merchant: AdminMerchantDetail;
+  onClose: () => void;
+}) {
   const schedule = useScheduleMerchantDeletion();
   const ready = merchant.stats.rewards_ready;
 
@@ -120,15 +114,16 @@ export function ScheduleMerchantDeletionDialog({ merchant, onClose }: { merchant
       <Notice tone="warning">
         {ready > 0 ? (
           <>
-            لدى زبائنه <b>{formatCount(ready, gifts)} جاهزة</b> لم تُسلَّم بعد. يصلهم إشعار، ويبقى تسليمها ممكناً خلال المهلة.
+            لدى زبائنه <b>{formatCount(ready, gifts)} جاهزة</b> لم تُسلَّم بعد. يصلهم إشعار، ويبقى تسليمها ممكناً خلال
+            المهلة.
           </>
         ) : (
           "لا توجد هدايا جاهزة لم تُسلَّم."
         )}
       </Notice>
       <p className="text-sm leading-relaxed text-fg-muted">
-        خلال 30 يوماً: لا أختام ولا زبائن جدد ولا حملات. بعدها تُمسح بياناته الشخصية (المالك والبريد والهاتف)، ويبقى
-        اسم النشاط وبطاقاته.
+        خلال 30 يوماً: لا أختام ولا زبائن جدد ولا حملات. بعدها تُمسح بياناته الشخصية (المالك والبريد والهاتف)، ويبقى اسم
+        النشاط وبطاقاته.
       </p>
     </DeletionSourceDialog>
   );
@@ -146,7 +141,7 @@ export function DeleteCustomerDialog({
   onDeleted: () => void;
 }) {
   const remove = useDeleteCustomer();
-  const name = customer.name ?? `زبون #${customer.id}`;
+  const name = customer.name ?? customerRef(customer.id);
 
   return (
     <DeletionSourceDialog
@@ -205,7 +200,7 @@ export function CancelDeletionDialog({
           onError: (error) => {
             toastActionError(error);
             // Someone else executed or cancelled it first: nothing left to do here (the list refetches)
-            if (["DELETION_REQUEST_NOT_PENDING", "NOT_FOUND", "FORBIDDEN"].includes(toApiError(error).code)) onClose();
+            closeIfGone(error, onClose, ["DELETION_REQUEST_NOT_PENDING"]);
           },
         })
       }

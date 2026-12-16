@@ -1,19 +1,19 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { financeKeys } from "@/features/finance/keys";
 import { merchantsKeys } from "@/features/merchants/keys";
 import { overviewKeys } from "@/features/overview/keys";
 import type { AdminPayment, ListPaymentsQuery } from "@/lib/api/types";
+import { useInfiniteList } from "@/lib/hooks/useInfiniteList";
+import { useInvalidate } from "@/lib/hooks/useInvalidate";
 import { paymentsKeys } from "./keys";
 import { approvePayment, getPayment, listPayments, rejectPayment } from "./services";
 
 export function usePayments(query: ListPaymentsQuery) {
-  return useInfiniteQuery({
+  return useInfiniteList({
     queryKey: paymentsKeys.list(query),
-    queryFn: ({ pageParam }) => listPayments({ query, cursor: pageParam }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    queryFn: (cursor) => listPayments(query, { cursor }),
   });
 }
 
@@ -21,7 +21,7 @@ export function usePayments(query: ListPaymentsQuery) {
 export function usePendingPreview(limit: number) {
   return useQuery({
     queryKey: paymentsKeys.preview(limit),
-    queryFn: () => listPayments({ query: { status: "PENDING" }, limit }),
+    queryFn: () => listPayments({ status: "PENDING" }, { limit }),
   });
 }
 
@@ -32,7 +32,7 @@ export function usePendingPreview(limit: number) {
 export function useSameReference(reference: string | null, enabled: boolean) {
   return useQuery({
     queryKey: paymentsKeys.sameReference(reference ?? ""),
-    queryFn: () => listPayments({ query: { reference: reference ?? "" } }),
+    queryFn: () => listPayments({ reference: reference ?? "" }),
     enabled: enabled && !!reference,
   });
 }
@@ -57,15 +57,8 @@ export function usePayment(id: number, placeholder?: AdminPayment) {
  * with a new paid period, and the merchant page lists its payments), and the home page (its alerts and counts change).
  * Also runs after a failure on purpose: PAYMENT_NOT_PENDING means someone else decided first, so we refetch the item.
  */
-function useRefreshAfterReview() {
-  const queryClient = useQueryClient();
-  return () => {
-    void queryClient.invalidateQueries({ queryKey: paymentsKeys.all });
-    void queryClient.invalidateQueries({ queryKey: financeKeys.all });
-    void queryClient.invalidateQueries({ queryKey: merchantsKeys.all });
-    void queryClient.invalidateQueries({ queryKey: overviewKeys.all });
-  };
-}
+const useRefreshAfterReview = () =>
+  useInvalidate(paymentsKeys.all, financeKeys.all, merchantsKeys.all, overviewKeys.all);
 
 export function useApprovePayment() {
   const refresh = useRefreshAfterReview();

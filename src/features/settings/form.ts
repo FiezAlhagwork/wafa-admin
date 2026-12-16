@@ -1,28 +1,29 @@
 import { z } from "zod";
+import { wholeNumberField } from "@/lib/forms/fields";
 import { normalizeAmount } from "@/lib/format";
 import type { SettingField, SettingsSection } from "./sections";
 
 /** A section's form: every field as typed text (the inputs keep what was typed; numbers are converted when sent). */
 export type SectionValues = Record<string, string>;
-/** The stored settings: flat, numbers and strings. */
-type StoredSettings = Record<string, string | number>;
+/** The stored settings as the forms read them: one value per field name (the billing or the app settings). */
+export type StoredSettings = Readonly<Record<string, unknown>>;
 
-const fieldsOf = (section: SettingsSection) => Object.entries(section.fields) as [string, SettingField][];
+/** A section's fields with their names (Object.entries loses the field type on the partial record). */
+export const fieldsOf = (section: SettingsSection) => Object.entries(section.fields) as [string, SettingField][];
 
 function fieldSchema(field: SettingField) {
   const text = z.string().trim();
   switch (field.kind) {
     case "int":
-      return text
-        .min(1, "أدخل قيمة")
-        .regex(/^\d+$/, "أدخل رقماً صحيحاً")
-        .refine((value) => Number(value) >= field.min && Number(value) <= field.max, `من ${field.min} إلى ${field.max}`);
+      return wholeNumberField(field.min, field.max);
     case "money":
-      return text
-        .min(1, "أدخل سعر الصرف")
-        .regex(/^\d{1,9}(\.\d{1,2})?$/, "أدخل رقماً مثل 13000 أو 13000.50")
-        // At least 1, read from the text: "0.xx" and "0" are below it
-        .refine((value) => /^0*[1-9]/.test(value), "سعر الصرف من 1 فأكثر");
+      return (
+        text
+          .min(1, "أدخل سعر الصرف")
+          .regex(/^\d{1,9}(\.\d{1,2})?$/, "أدخل رقماً مثل 13000 أو 13000.50")
+          // At least 1, read from the text: "0.xx" and "0" are below it
+          .refine((value) => /^0*[1-9]/.test(value), "سعر الصرف من 1 فأكثر")
+      );
     case "text":
     case "textarea":
       return text.min(1, "أدخل قيمة").max(field.maxLength, `حتى ${field.maxLength} حرف`);
@@ -41,10 +42,10 @@ export function sectionSchema(section: SettingsSection) {
   const schema = z.object(shape);
   if (section.source !== "app" || !("card_stamps_min" in section.fields)) return schema;
   // Like the server (`invalid`): the minimum never goes above the maximum
-  return schema.refine(
-    (values) => Number(values.card_stamps_min) <= Number(values.card_stamps_max),
-    { message: "الأقل لا يتجاوز الأكبر", path: ["card_stamps_min"] },
-  );
+  return schema.refine((values) => Number(values.card_stamps_min) <= Number(values.card_stamps_max), {
+    message: "الأقل لا يتجاوز الأكبر",
+    path: ["card_stamps_min"],
+  });
 }
 
 export function toFormValues(section: SettingsSection, stored: StoredSettings): SectionValues {

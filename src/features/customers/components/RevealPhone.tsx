@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeSlash, Phone } from "@phosphor-icons/react";
+import { Eye, EyeSlash, Phone } from "@phosphor-icons/react/ssr";
 import { ConfirmDialog, CopyValue, Latin } from "@/components/ui";
 import { toastActionError } from "@/lib/api/action-errors";
 import type { AdminCustomer } from "@/lib/api/types";

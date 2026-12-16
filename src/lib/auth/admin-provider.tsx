@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
-import { SignOut } from "@phosphor-icons/react";
+import { SignOut } from "@phosphor-icons/react/ssr";
 import { Button, ErrorState, Spinner } from "@/components/ui";
 import { FullScreenState } from "@/features/auth/components/FullScreenState";
 import { useSignOut } from "@/features/auth/hooks";

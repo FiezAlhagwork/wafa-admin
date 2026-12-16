@@ -1,4 +1,4 @@
-import { Avatar, Latin, StatusBadge } from "@/components/ui";
+import { Avatar, Latin, RowOpenName, StatusBadge, type OpenTarget } from "@/components/ui";
 import type { AdminMerchant } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { formatDate, formatRelativeDays } from "@/lib/format";
@@ -9,25 +9,20 @@ import { registrationStepLabels } from "../labels";
 type MerchantProps = { merchant: AdminMerchant; className?: string };
 
 type IdentityProps = MerchantProps & {
-  /** The name as the row's button (the table): the whole row opens the merchant. */
-  onOpen?: () => void;
+  /** The name as the row's link (the table): the whole row opens the merchant. */
+  open?: OpenTarget;
 };
 
 /** Logo (or initials), business name, owner and type. A deleted merchant has no owner name any more: a dash. */
-export function MerchantIdentity({ merchant, onOpen, className }: IdentityProps) {
+export function MerchantIdentity({ merchant, open, className }: IdentityProps) {
   return (
     <div className={cn("flex min-w-0 items-center gap-3", className)}>
       <Avatar name={merchant.business_name} src={merchant.logo_url} seed={merchant.id} />
       <div className="flex min-w-0 flex-col gap-0.5">
-        {onOpen ? (
-          // Stretched over the row (the row is `relative`): one real button per row, the row is its hit area
-          <button
-            type="button"
-            onClick={onOpen}
-            className="truncate text-start font-bold text-fg outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
-          >
+        {open ? (
+          <RowOpenName {...open} className="focus-visible:underline">
             {merchant.business_name}
-          </button>
+          </RowOpenName>
         ) : (
           <span className="truncate font-bold text-fg">{merchant.business_name}</span>
         )}
@@ -71,7 +66,9 @@ export function MerchantPackage({ merchant, className }: MerchantProps) {
     <div className={cn("flex flex-col", className)}>
       <span className="font-bold text-fg">{merchant.package.name}</span>
       {merchant.subscription_ends_at && (
-        <span className="text-xs whitespace-nowrap text-fg-muted">ينتهي {formatDate(merchant.subscription_ends_at)}</span>
+        <span className="text-xs whitespace-nowrap text-fg-muted">
+          ينتهي {formatDate(merchant.subscription_ends_at)}
+        </span>
       )}
     </div>
   );
@@ -86,3 +83,6 @@ export function RegisteredAt({ merchant, className }: MerchantProps) {
     </div>
   );
 }
+
+/** An empty fact on the merchant page. */
+export const dash = <span className="text-fg-muted">—</span>;

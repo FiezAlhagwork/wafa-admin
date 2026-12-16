@@ -1,11 +1,18 @@
 // Display formatting. Dates arrive in UTC (ISO 8601) and are shown in Damascus time, always with Latin digits.
 // Amounts arrive as decimal strings ("10.00") and are only displayed: never parseFloat them, never do math on them.
 
+import { dayToDate } from "./days";
+
 const TIME_ZONE = "Asia/Damascus";
 // `-u-nu-latn` forces Latin digits inside the Arabic locale
 const LOCALE = "ar-u-nu-latn";
 
-const dateFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: "numeric", month: "long", year: "numeric" });
+const dateFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
 const timeFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit" });
 const numberFormat = new Intl.NumberFormat("en-US");
 
@@ -35,13 +42,16 @@ export function formatNumber(value: number): string {
 export function formatMonth(yearMonth: string, { year: withYear = true }: { year?: boolean } = {}): string {
   const [year, month] = yearMonth.split("-").map(Number);
   // Noon UTC on the 15th: far enough from midnight that the zone can never move it to another month
-  return new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, month: "long", year: withYear ? "numeric" : undefined }).format(
-    new Date(Date.UTC(year, month - 1, 15, 12)),
-  );
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: TIME_ZONE,
+    month: "long",
+    year: withYear ? "numeric" : undefined,
+  }).format(new Date(Date.UTC(year, month - 1, 15, 12)));
 }
 
 // Groups the integer part with commas by string only ("591500.00" → "591,500.00"), so no number is ever parsed.
-const withGrouping = (amount: string) => amount.replace(/^(-?\d+)/, (integer) => integer.replace(/\B(?=(\d{3})+(?!\d))/g, ","));
+const withGrouping = (amount: string) =>
+  amount.replace(/^(-?\d+)/, (integer) => integer.replace(/\B(?=(\d{3})+(?!\d))/g, ","));
 
 /** A decimal string with grouping and its decimals kept ("13000.50" → "13,000.50"): for rates and similar. */
 export const formatDecimal = withGrouping;
@@ -68,7 +78,12 @@ export const formatSyp = (amount: string) => `${withGrouping(amount.replace(/\.\
 
 // Calendar-day arithmetic in Damascus time: both dates are reduced to their Damascus day first, so "tomorrow"
 // never flips because of the hour or the UTC offset. `en-CA` formats as YYYY-MM-DD.
-const dayKeyFormat = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+const dayKeyFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 const MS_PER_DAY = 86_400_000;
 
 function damascusDayNumber(date: Date): number {
@@ -112,17 +127,25 @@ export function ageFromBirthdate(birthdate: string, now: Date = new Date()): num
 }
 
 /** A "YYYY-MM-DD" day (a birthdate), without moving it through a time zone: "12 أبريل 1996". */
+const dayFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+
 export function formatDay(day: string): string {
-  const [year, month, date] = day.split("-").map(Number);
-  return new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(
-    new Date(Date.UTC(year, month - 1, date, 12)),
-  );
+  return dayFormat.format(dayToDate(day));
 }
 
 /** Today in Damascus as "YYYY-MM-DD" (the `max` of a date field). */
 export function todayKey(now: Date = new Date()): string {
   return dayKeyFormat.format(now);
 }
+
+// A record without a name: one wording everywhere.
+export const UNKNOWN_MERCHANT = "تاجر غير معروف";
+
+/** "تاجر #101": a merchant shown by number when its name is not at hand. */
+export const merchantRef = (id: number | string) => `تاجر #${id}`;
+
+/** "زبون #42": a customer has no name in most responses. */
+export const customerRef = (id: number | string) => `زبون #${id}`;
 
 /**
  * Arabic count forms: [one, two, 3–10, 11–99, hundreds]. The noun follows the last two digits:
@@ -137,4 +160,24 @@ export function formatCount(value: number, [one, two, few, many, hundreds]: Coun
   if (lastTwo >= 3 && lastTwo <= 10) return `${value} ${few}`;
   if (lastTwo >= 11) return `${value} ${many}`;
   return `${value} ${hundreds}`;
+}
+
+/** Two "YYYY-MM-DD" days; "" when not chosen. */
+export type DateRange = { from: string; to: string };
+
+const dayShort = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "numeric", month: "long" });
+
+/** "10 – 24 نوفمبر 2026", "28 أكتوبر – 3 نوفمبر 2026", or across years with both years. */
+export function formatDateRange({ from, to }: DateRange): string {
+  if (!from && !to) return "";
+  if (!to || from === to) return formatDay(from || to);
+  if (!from) return `حتى ${formatDay(to)}`;
+  const sameYear = from.slice(0, 4) === to.slice(0, 4);
+  const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+  const start = sameMonth
+    ? String(Number(from.slice(8)))
+    : sameYear
+      ? dayShort.format(dayToDate(from))
+      : formatDay(from);
+  return `${start} – ${formatDay(to)}`;
 }

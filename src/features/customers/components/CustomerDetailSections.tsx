@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BellSlash, Cake, Calendar, ClockCounterClockwise, Seal, Storefront } from "@phosphor-icons/react";
-import { Avatar, Badge, Card, CardHeader, EmptyState, MetaPill } from "@/components/ui";
+import { BellSlash, Cake, Calendar, ClockCounterClockwise, Seal, Storefront } from "@phosphor-icons/react/ssr";
+import { Avatar, Badge, Card, CardHeader, DetailHero, EmptyState, MetaPill } from "@/components/ui";
 import type { AdminCustomer, CustomerCycle } from "@/lib/api/types";
 import { ageFromBirthdate, formatDate, formatDay, formatYears } from "@/lib/format";
 import { customerName, CycleStatusBadge, RegisteredBadge, StampsProgress } from "./CustomerParts";
@@ -19,41 +19,39 @@ type CustomerHeroProps = {
 /** Face, name, the phone (masked, revealable) and the facts. */
 export function CustomerHero({ customer, now, actions }: CustomerHeroProps) {
   return (
-    <Card className="overflow-hidden">
-      <div aria-hidden className="h-1.5 bg-teal" />
-      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
+    <DetailHero
+      accent="teal"
+      avatar={
         <Avatar
           name={customer.name ?? ""}
           seed={customer.id}
           size="xl"
           className="rounded-full shadow-card ring-1 ring-ink/6 max-sm:size-16 max-sm:text-2xl"
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 className="text-2xl font-black text-fg sm:text-[28px]">{customerName(customer)}</h1>
-            <RegisteredBadge customer={customer} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <RevealPhone customer={customer} />
-            <MetaPill icon={<Cake />}>
-              {customer.birthdate
-                ? `${formatDay(customer.birthdate)} · ${formatYears(ageFromBirthdate(customer.birthdate, now))}`
-                : "بدون تاريخ ميلاد"}
-            </MetaPill>
-            <MetaPill icon={<Calendar />}>
-              {customer.registered_at
-                ? `مسجّل منذ ${formatDate(customer.registered_at)}`
-                : `أول ختم ${formatDate(customer.created_at)}`}
-            </MetaPill>
-            <MetaPill icon={<ClockCounterClockwise />}>
-              {customer.last_activity_at ? `آخر نشاط ${formatDate(customer.last_activity_at)}` : "لا يوجد نشاط"}
-            </MetaPill>
-            {customer.campaigns_muted && <MetaPill icon={<BellSlash />}>أوقف العروض</MetaPill>}
-          </div>
-        </div>
-        {actions && <div className="flex shrink-0 flex-wrap gap-2 sm:self-start">{actions}</div>}
-      </div>
-    </Card>
+      }
+      title={customerName(customer)}
+      badges={<RegisteredBadge customer={customer} />}
+      meta={
+        <>
+          <RevealPhone customer={customer} />
+          <MetaPill icon={<Cake />}>
+            {customer.birthdate
+              ? `${formatDay(customer.birthdate)} · ${formatYears(ageFromBirthdate(customer.birthdate, now))}`
+              : "بدون تاريخ ميلاد"}
+          </MetaPill>
+          <MetaPill icon={<Calendar />}>
+            {customer.registered_at
+              ? `مسجّل منذ ${formatDate(customer.registered_at)}`
+              : `أول ختم ${formatDate(customer.created_at)}`}
+          </MetaPill>
+          <MetaPill icon={<ClockCounterClockwise />}>
+            {customer.last_activity_at ? `آخر نشاط ${formatDate(customer.last_activity_at)}` : "لا يوجد نشاط"}
+          </MetaPill>
+          {customer.campaigns_muted && <MetaPill icon={<BellSlash />}>أوقف العروض</MetaPill>}
+        </>
+      }
+      actions={actions}
+    />
   );
 }
 

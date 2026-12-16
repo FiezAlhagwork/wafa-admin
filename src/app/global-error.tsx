@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowClockwise, WarningOctagon } from "@phosphor-icons/react";
+import { ArrowClockwise, WarningOctagon } from "@phosphor-icons/react/ssr";
 import { thmanyah } from "@/lib/fonts";
 import "@/styles/globals.css";
 

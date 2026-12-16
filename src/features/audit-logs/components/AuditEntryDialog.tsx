@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowSquareOut } from "@phosphor-icons/react";
-import { Button, Dialog, Latin } from "@/components/ui";
-import { Row, When } from "@/features/payments/components/PaymentDetailParts";
+import { ArrowSquareOut } from "@phosphor-icons/react/ssr";
+import { ButtonLink, DetailList, DetailRow, Dialog, Latin } from "@/components/ui";
+import { When } from "@/features/payments/components/PaymentDetailParts";
 import type { AuditLogEntry } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { actionLabel, changesOf, fieldLabel, formatValue, subjectHref, subjectName } from "../labels";
@@ -11,7 +11,7 @@ import { AuditAction, AuditActor } from "./AuditLogList";
 
 type AuditEntryDialogProps = {
   entry: AuditLogEntry;
-  /** Opens the record's page (a merchant or a customer); missing when the record has none. */
+  /** Shows the record in place of its page (the dev preview, which has no pages). */
   onOpenSubject?: (href: string) => void;
   onClose: () => void;
 };
@@ -36,26 +36,32 @@ export function AuditEntryDialog({ entry, onOpenSubject, onClose }: AuditEntryDi
       title={actionLabel(entry.action)}
       description={subject ?? undefined}
       footer={
-        href && onOpenSubject ? (
-          <Button variant="secondary" className="max-sm:flex-1" icon={<ArrowSquareOut className="size-4" />} onClick={() => onOpenSubject(href)}>
+        href ? (
+          <ButtonLink
+            variant="secondary"
+            className="max-sm:flex-1"
+            icon={<ArrowSquareOut className="size-4" />}
+            href={href}
+            onNavigate={onOpenSubject && (() => onOpenSubject(href))}
+          >
             فتح صفحة {entry.subject_type === "merchant" ? "التاجر" : "الزبون"}
-          </Button>
+          </ButtonLink>
         ) : undefined
       }
     >
       <div className="flex flex-col gap-4">
-        <dl className="divide-y divide-border rounded-lg border border-border">
-          <Row label="العملية">
+        <DetailList>
+          <DetailRow label="العملية">
             <AuditAction action={entry.action} />
-          </Row>
-          <Row label="من">
+          </DetailRow>
+          <DetailRow label="من">
             <AuditActor entry={entry} className="justify-end" />
-          </Row>
-          <Row label="الوقت">
+          </DetailRow>
+          <DetailRow label="الوقت">
             <When iso={entry.created_at} />
-          </Row>
-          <Row label="عنوان IP">{entry.ip_address ? <Latin>{entry.ip_address}</Latin> : "—"}</Row>
-        </dl>
+          </DetailRow>
+          <DetailRow label="عنوان IP">{entry.ip_address ? <Latin>{entry.ip_address}</Latin> : "—"}</DetailRow>
+        </DetailList>
 
         {changes.length > 0 ? (
           <div className="overflow-hidden rounded-lg border border-border">
@@ -80,7 +86,9 @@ export function AuditEntryDialog({ entry, onOpenSubject, onClose }: AuditEntryDi
                       <th className="px-3 py-2 text-start font-medium">بعد</th>
                     </>
                   ) : (
-                    <th className="px-3 py-2 text-start font-medium">{entry.after ? "القيمة" : "القيمة قبل العملية"}</th>
+                    <th className="px-3 py-2 text-start font-medium">
+                      {entry.after ? "القيمة" : "القيمة قبل العملية"}
+                    </th>
                   )}
                 </tr>
               </thead>
@@ -124,7 +132,13 @@ function Value({ field, value, muted, strong }: { field: string; value: unknown;
   const text = formatValue(field, value);
   const json = typeof value === "object" && value !== null;
   return (
-    <td className={cn("px-3 py-2.5 align-top break-words [overflow-wrap:anywhere]", muted ? "text-fg-muted" : "text-fg", strong && "font-bold")}>
+    <td
+      className={cn(
+        "px-3 py-2.5 align-top break-words [overflow-wrap:anywhere]",
+        muted ? "text-fg-muted" : "text-fg",
+        strong && "font-bold",
+      )}
+    >
       {json ? (
         <pre dir="ltr" className="text-start font-mono text-xs whitespace-pre-wrap">
           {text}

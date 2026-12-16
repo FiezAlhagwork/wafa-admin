@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CaretLeft, Storefront } from "@phosphor-icons/react";
-import { Badge, IconTile, Skeleton } from "@/components/ui";
+import { CaretLeft, Storefront } from "@phosphor-icons/react/ssr";
+import { Badge, IconTile, LinkCard, Skeleton } from "@/components/ui";
 import type { AdminLookup } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { kindText, type LookupKind } from "../kinds";
@@ -25,19 +25,20 @@ function Tile({
   children: ReactNode;
 }) {
   return (
-    <li
+    <LinkCard
+      bare
+      label={label}
+      onClick={onOpen}
       className={cn(
-        "relative rounded-2xl border transition-colors has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-bg",
+        "rounded-2xl border",
         item.is_active
           ? "border-ink/6 bg-surface shadow-card hover:border-ink/14"
           : "border-dashed border-border-strong bg-neutral-50",
         className,
       )}
     >
-      {/* The tap target covers the tile; the content above it ignores the pointer so clicks reach it */}
-      <button type="button" onClick={onOpen} aria-label={label} className="absolute inset-0 rounded-2xl outline-none" />
-      <div className="pointer-events-none">{children}</div>
-    </li>
+      {children}
+    </LinkCard>
   );
 }
 
@@ -82,7 +83,9 @@ export function IconsGrid({ items, onOpen }: GridProps) {
               <PhosphorIcon iconKey={item.key ?? ""} className="size-8" />
             </span>
             <span className="flex w-full min-w-0 flex-col gap-0.5">
-              <span className={cn("truncate font-bold", item.is_active ? "text-fg" : "text-fg-muted")}>{item.name}</span>
+              <span className={cn("truncate font-bold", item.is_active ? "text-fg" : "text-fg-muted")}>
+                {item.name}
+              </span>
               <span dir="ltr" className="truncate text-xs text-fg-muted">
                 {item.key}
               </span>
@@ -102,7 +105,10 @@ export function LookupGridSkeleton({ kind }: { kind: LookupKind }) {
     return (
       <ul aria-hidden className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {Array.from({ length: 10 }, (_, index) => (
-          <li key={index} className="flex flex-col items-center gap-3 rounded-2xl border border-ink/6 bg-surface p-4 shadow-card">
+          <li
+            key={index}
+            className="flex flex-col items-center gap-3 rounded-2xl border border-ink/6 bg-surface p-4 shadow-card"
+          >
             <Skeleton className="size-16 rounded-2xl" />
             <Skeleton className="h-4 w-20" />
             <Skeleton className="h-3 w-14" />
