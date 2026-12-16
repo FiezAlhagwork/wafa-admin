@@ -12,7 +12,7 @@
       "pricing": "Pricing",
       "faq": "FAQ",
       "openMenu": "Open menu",
-      "download": "Download the app",
+      "register": "Register your shop",
       "closeMenu": "Close menu",
       "contact": "Contact Us"
     },
@@ -21,7 +21,11 @@
       "rights": "© {year} Deep Code Solution, Damascus, Syria. All rights reserved.",
       "privacy": "Privacy policy",
       "terms": "Terms of use",
-      "deleteAccount": "Delete account"
+      "deleteAccount": "Delete account",
+      "siteTitle": "Site",
+      "legalTitle": "Legal",
+      "contactTitle": "Contact us",
+      "whatsapp": "Message us on WhatsApp"
     },
     "missingValues": {
       "title": "Missing values (this notice appears in development only)",
@@ -144,9 +148,10 @@
     },
     "pricing": {
       "eyebrow": "Pricing",
-      "title": "A plan for your shop",
+      "title": "A plan",
+      "titleMark": "for your shop",
       "lead": "Start with a free trial, then pick the plan and length that suit you. The app is always free for your customers.",
-      "trial": "Free trial for {days, plural, one {# day} other {# days}}",
+      "trial": "Every plan starts with a free trial of {days, plural, one {# day} other {# days}}",
       "durationsLabel": "Subscription length",
       "durations": {
         "1": "1 month",
@@ -154,14 +159,16 @@
         "12": "1 year"
       },
       "period": {
-        "1": "for 1 month",
-        "3": "for 3 months",
-        "12": "for 1 year"
+        "1": "/ month",
+        "3": "/ 3 months",
+        "12": "/ year"
       },
       "cards": "{count, plural, one {# card} other {# cards}}",
       "campaigns": "{count, plural, =0 {No campaigns} one {# campaign a week} other {# campaigns a week}}",
       "syp": "{amount} SYP",
-      "sypNote": "The price in Syrian pounds follows today's exchange rate.",
+      "rate": "Today's exchange rate:",
+      "rateValue": "$1 = {amount} SYP",
+      "popular": "Most popular",
       "notOffered": "Not available for this length",
       "cta": "Register your shop",
       "unavailable": "We can't show the prices right now. Message us and we'll send them to you.",
@@ -169,35 +176,50 @@
     },
     "waitlist": {
       "eyebrow": "Before launch",
-      "title": "Put your shop on the waiting list",
+      "titleStart": "Put your shop on the",
+      "titleMark": "waiting list",
       "lead": "Leave your details and we'll contact you at launch to set up your shop's account.",
-      "count": "{count, plural, =0 {Be the first shop on the list} one {# shop is waiting} other {# shops are waiting}}",
+      "perks": {
+        "trial": "Free trial for {days, plural, one {# day} other {# days}}",
+        "contact": "We'll contact you as soon as we launch",
+        "free": "The app is always free for your customers"
+      },
+      "count": {
+        "one": "# shop signed up so far",
+        "other": "# shops signed up so far"
+      },
       "unavailable": "We can't load the form right now. Message us on WhatsApp and we'll register your shop.",
       "contact": "Message us on WhatsApp",
       "form": {
+        "title": "Shop details",
+        "allRequired": "All fields are required",
         "fields": {
           "ownerName": "Your name",
+          "ownerNamePlaceholder": "Mohammad Ahmad",
           "phone": "Mobile number",
-          "phoneHint": "For example 0933123456",
+          "phonePlaceholder": "0933123456",
           "businessName": "Shop name",
+          "businessNamePlaceholder": "Al-Noor Supermarket",
           "businessType": "Type of business",
           "governorate": "Governorate",
           "choose": "Choose"
         },
         "submit": "Sign me up",
+        "submitting": "Signing you up…",
+        "privacy": "We won't share your details with anyone",
         "errors": {
           "required": "This field is required",
           "tooShort": "At least 2 characters",
-          "tooLong": "This is too long",
+          "tooLong": "80 characters at most",
           "phone": "Enter a Syrian mobile number, like 0933123456",
           "choose": "Choose from the list",
           "invalid": "Check this value",
           "rateLimited": "Too many tries. Please try again in a little while.",
-          "failed": "Couldn't send it. Check your connection and try again."
+          "failed": "Something went wrong. Please try again shortly."
         },
         "success": {
           "title": "Your shop is on the list",
-          "text": "We'll contact you at launch.",
+          "text": "We'll contact you on your number as soon as we launch",
           "again": "Register another shop"
         }
       }

@@ -41,7 +41,7 @@ export default async function SiteHomePage({ params }: PageProps<"/[locale]">) {
         <Faq />
       </main>
       <RevealOnScroll />
-      <SiteFooter />
+      <SiteFooter pathname="/" />
     </>
   );
 }

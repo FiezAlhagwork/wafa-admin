@@ -13,7 +13,7 @@ export type WaitlistLookups = {
 
 export type WaitlistEntry = {
   owner_name: string;
-  /** `09XXXXXXXX` or `+9639XXXXXXXX`: the backend takes both. */
+  /** `+9639XXXXXXXX`, as normalizePhone writes it. */
   phone: string;
   business_name: string;
   business_type_id: number;
@@ -23,13 +23,28 @@ export type WaitlistEntry = {
 };
 
 export type JoinResult =
-  | { ok: true }
+  /** 201 for a new shop, 200 for a number already on the list: both with the count after it. */
+  | { ok: true; count: number | null }
   /** 422: the rules each field broke (`required`, `min`, `format`...). */
   | { ok: false; reason: "fields"; fields: Record<string, string[]> }
   | { ok: false; reason: "rateLimited" }
   | { ok: false; reason: "failed" };
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+/**
+ * A Syrian mobile number in the form the backend stores, `+9639XXXXXXXX`, or null when it isn't one. The same steps
+ * as the backend's PhoneNumber::normalize, so the form accepts exactly what it does: `0933 123 456`, `933123456`,
+ * `+963-933-123456`, `00963933123456`.
+ */
+export function normalizePhone(value: string): string | null {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("963")) digits = digits.slice(3);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  // Syrian mobile numbers are nine digits and always start with 9
+  return /^9\d{8}$/.test(digits) ? `+963${digits}` : null;
+}
 
 async function getData<T>(path: string, revalidate: number): Promise<T | null> {
   if (!apiUrl) return null;
@@ -72,7 +87,11 @@ export async function joinWaitlist(entry: WaitlistEntry): Promise<JoinResult> {
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify(entry),
     });
-    if (response.ok) return { ok: true };
+    if (response.ok) {
+      const body = (await response.json().catch(() => null)) as { data?: { waiting_count?: unknown } } | null;
+      const count = body?.data?.waiting_count;
+      return { ok: true, count: typeof count === "number" ? count : null };
+    }
     if (response.status === 429) return { ok: false, reason: "rateLimited" };
     if (response.status === 422) {
       const body = (await response.json().catch(() => null)) as {

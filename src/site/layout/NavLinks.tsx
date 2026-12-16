@@ -28,15 +28,32 @@ export function NavLinks({ links, variant, onNavigate, itemsAfter = 0 }: NavLink
       .filter((element): element is HTMLElement => element !== null);
     if (sections.length === 0) return;
 
-    // A section counts as current while it crosses the band just under the header.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id);
-      },
-      { rootMargin: "-80px 0px -60% 0px" },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    // The current section is the one under a line 40% down the screen, worked out from where every section is now.
+    // (Reacting only to sections entering a band picked the wrong one scrolling up: the end of the section above
+    // re-entered the band while the next one still filled the screen.) Between linked sections, on the waiting
+    // list, nothing is current; past the last one, in the footer, the last stays current.
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.4;
+      const current = sections.find((section) => {
+        const box = section.getBoundingClientRect();
+        return box.top <= line && box.bottom > line;
+      });
+      const last = sections[sections.length - 1];
+      setActive(current?.id ?? (last.getBoundingClientRect().bottom <= line ? last.id : null));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, [links]);
 
   return links.map((link, index) => {

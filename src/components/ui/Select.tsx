@@ -19,6 +19,8 @@ type SelectProps<T extends string> = {
   disabled?: boolean;
   /** Set automatically inside a Field with an error. */
   invalid?: boolean;
+  /** `lg`: bigger options for touch-first forms (the website). The trigger height still comes from `className`. */
+  size?: "md" | "lg";
   className?: string;
 };
 
@@ -35,6 +37,7 @@ export function Select<T extends string>({
   placeholder,
   disabled,
   invalid,
+  size = "md",
   className,
 }: SelectProps<T>) {
   const field = useFieldControl();
@@ -81,6 +84,10 @@ export function Select<T extends string>({
               popupSurface,
               popupMotion,
               "max-h-72 min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto p-1",
+              // Back to the ::-webkit scrollbar from globals.css: with scrollbar-width/color set, Chrome on Windows
+              // draws arrow buttons on the bar. The track margin keeps the thumb off the rounded corners.
+              "[scrollbar-color:auto] [scrollbar-width:auto] [&::-webkit-scrollbar-track]:my-2",
+              size === "lg" && "max-h-96 rounded-2xl p-1.5",
             )}
           >
             <BaseSelect.List>
@@ -91,6 +98,8 @@ export function Select<T extends string>({
                   className={cn(
                     "flex h-9 cursor-default items-center justify-between gap-3 rounded-lg ps-3 pe-2 text-sm text-fg outline-none select-none",
                     "data-highlighted:bg-neutral-100 data-selected:font-semibold data-disabled:pointer-events-none data-disabled:text-fg-subtle",
+                    size === "lg" &&
+                      "h-11 rounded-xl ps-4 pe-3 text-base data-highlighted:bg-brand-soft data-selected:font-bold data-selected:text-brand",
                   )}
                 >
                   <BaseSelect.ItemText>{option.label}</BaseSelect.ItemText>

@@ -18,14 +18,25 @@ export function linkButton(variant: ButtonVariant, className?: string, size: key
   );
 }
 
+/** The site's hand-drawn look: a dark outline with a solid shadow offset to the corner. Buttons and cards share it. */
+export const inkOutline = "border-2 border-ink shadow-[4px_4px_0_var(--color-ink)]";
+
+/** The same outline with a brand-blue shadow: the one featured card in a row (the middle pricing package). */
+export const brandOutline = "border-2 border-ink shadow-[4px_4px_0_var(--color-brand)]";
+
+/** Faint dots on a brand-blue panel, like the grid on a sheet of stamps. */
+export const dotsOnBrand =
+  "bg-[radial-gradient(color-mix(in_oklab,var(--color-neutral-0)_9%,transparent)_1.6px,transparent_1.7px)] bg-size-[22px_22px]";
+
 /**
  * Hero call-to-action links: a dark outline with a solid offset shadow that presses in on hover.
  * `accent` is the one highlighted action, `plain` the secondary one.
  */
 export function ctaButton(variant: "accent" | "plain", className?: string) {
   return cn(
-    "inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-ink px-8 text-lg font-bold whitespace-nowrap select-none",
-    "shadow-[4px_4px_0_var(--color-ink)] transition-all duration-150",
+    "inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl px-8 text-lg font-bold whitespace-nowrap select-none",
+    inkOutline,
+    "transition-all duration-150",
     "hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_var(--color-ink)]",
     "active:translate-x-1 active:translate-y-1 active:shadow-none",
     "motion-reduce:transition-none [&>svg]:size-5",

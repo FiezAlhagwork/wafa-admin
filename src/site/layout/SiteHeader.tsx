@@ -1,10 +1,11 @@
-import { DownloadSimple } from "@phosphor-icons/react/ssr";
+import { Storefront } from "@phosphor-icons/react/ssr";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { cn } from "@/lib/cn";
 import { policy } from "@/site/legal/policy-config";
 import { AutoHideHeader } from "./AutoHideHeader";
+import { BrandMark } from "./BrandMark";
 import { LocaleSwitch } from "./LocaleSwitch";
 import { MobileMenu } from "./MobileMenu";
 import { NavLinks } from "./NavLinks";
@@ -39,29 +40,13 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
         {t("skipToContent")}
       </a>
       <div className="pointer-events-auto relative mx-auto flex max-w-5xl items-center gap-2 rounded-full bg-brand p-2 text-neutral-0 shadow-popup sm:gap-4 print:bg-transparent print:shadow-none">
-        {/*
-          The transparent logo in a white circle, painted with two masks of the same image: all of it brand blue,
-          then the two dots (the bottom-left corner of the image, which the clip cuts out) amber on top.
-        */}
+        {/* The logo in a white circle (BrandMark) */}
         <Link
           href="/"
           aria-label={t("brand")}
           className={cn("grid size-12 shrink-0 place-items-center rounded-full bg-neutral-0 sm:size-14", focusRingOnBlue)}
         >
-          <span aria-hidden className="relative block size-8 sm:size-9">
-            <span
-              className="absolute inset-0 bg-brand mask-contain mask-center mask-no-repeat"
-              style={{ maskImage: "url(/brand/wafa-logo.webp)", WebkitMaskImage: "url(/brand/wafa-logo.webp)" }}
-            />
-            <span
-              className="absolute inset-0 bg-amber mask-contain mask-center mask-no-repeat print:bg-brand"
-              style={{
-                maskImage: "url(/brand/wafa-logo.webp)",
-                WebkitMaskImage: "url(/brand/wafa-logo.webp)",
-                clipPath: "inset(80% 64% 0 0)",
-              }}
-            />
-          </span>
+          <BrandMark className="size-8 sm:size-9" />
         </Link>
 
         <nav aria-label={t("nav.label")} className="hidden flex-1 items-center justify-center gap-1 lg:flex print:hidden">
@@ -78,16 +63,17 @@ export async function SiteHeader({ pathname }: SiteHeaderProps) {
               ariaLabel={t("switchLocaleLabel")}
             />
           </div>
-          {/* The page's one action, always at hand. On phones the hero's own button is right there. */}
+          {/* The page's one action, always at hand: joining the waiting list (the merchant app isn't out yet).
+              On phones the hero's own button is right there. */}
           <Link
-            href={{ pathname: "/", hash: "download" }}
+            href={{ pathname: "/", hash: "waitlist" }}
             className={cn(
               "hidden h-12 items-center gap-2 rounded-full bg-amber px-6 font-bold text-ink transition-colors hover:bg-amber-hover active:translate-y-px sm:inline-flex sm:h-14",
               focusRingOnBlue,
             )}
           >
-            <DownloadSimple aria-hidden weight="bold" className="size-5" />
-            {t("nav.download")}
+            <Storefront aria-hidden weight="bold" className="size-5" />
+            {t("nav.register")}
           </Link>
           <div className="lg:hidden">
             <MobileMenu

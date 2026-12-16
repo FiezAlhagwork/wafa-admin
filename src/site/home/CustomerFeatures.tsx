@@ -2,6 +2,7 @@
 
 import {
   BellSimpleSlash,
+  CaretRight,
   DeviceMobile,
   MagnifyingGlass,
   QrCode,
@@ -12,6 +13,7 @@ import {
 import Image, { type StaticImageData } from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { ctaButton } from "./styles";
 import handAccount from "./screens/hand-customer-account.webp";
 import handLogin from "./screens/hand-customer-login.webp";
 import handQr from "./screens/hand-customer-qr.webp";
@@ -44,11 +46,14 @@ export function CustomerFeatures({
   title,
   headline,
   note,
+  next,
 }: {
   items: Item[];
   title: string;
   headline: string;
   note: string;
+  /** "التالي: {title}": the button that turns to the next point, as on the merchants panel. */
+  next: string;
 }) {
   const [selected, setSelected] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -58,6 +63,7 @@ export function CustomerFeatures({
   const held = hovered || focused || !onScreen;
   const current = items[selected] ?? items[0];
   const photo = photos[selected] ?? photos[0];
+  const nextIndex = (selected + 1) % items.length;
 
   useEffect(() => {
     const node = panelRef.current;
@@ -125,6 +131,19 @@ export function CustomerFeatures({
         >
           {current?.text}
         </p>
+
+        {/* Says the pills turn the phone's screen, like the merchants panel's button */}
+        {items.length > 1 && (
+          <button
+            type="button"
+            onClick={() => setSelected(nextIndex)}
+            // The site's button, white on the amber panel (the points are navy), so it stands out from both
+            className={ctaButton("plain", cn("h-11 self-start px-4 text-sm", focusRingOnAmber))}
+          >
+            {next.replace("{title}", items[nextIndex]?.title ?? "")}
+            <CaretRight aria-hidden weight="bold" className="size-4 rtl:-scale-x-100" />
+          </button>
+        )}
 
         <p className="flex items-center gap-2 border-t border-ink/15 pt-5">
           <ShieldCheck aria-hidden weight="fill" className="size-5 shrink-0" />
