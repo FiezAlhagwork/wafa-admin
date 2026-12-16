@@ -44,7 +44,7 @@ export default async function SiteRootLayout({ children, params }: LayoutProps<"
     >
       <head>
         {/* The cover's logo, right from the start. A mask is fetched with CORS, so its preload is too. */}
-        <link rel="preload" as="image" href="/brand/wafa-logo.png" crossOrigin="anonymous" />
+        <link rel="preload" as="image" href="/brand/wafa-logo.webp" crossOrigin="anonymous" />
         <LangSwitchScript />
       </head>
       <body className="min-h-dvh">

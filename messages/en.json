@@ -56,6 +56,7 @@
     "how": {
       "eyebrow": "How it works",
       "title": "Three steps, no paper cards",
+      "lead": "From the first stamp to the reward, all on the phone.",
       "steps": [
         {
           "title": "The merchant creates a card",
@@ -71,13 +72,10 @@
         }
       ],
       "card": {
-        "shop": "Yasmine Café",
-        "of": "of 5 stamps",
-        "status": [
-          "A new card, ready to fill",
-          "2 more stamps to your reward",
-          "Your reward is ready!"
-        ]
+        "title": "Sham Café card · 4 of 5",
+        "notifyLabel": "A notification on the customer's phone",
+        "notifyTitle": "Your reward is ready!",
+        "notifyText": "A free coffee from Sham Café. Show your code at the till."
       }
     },
     "features": {

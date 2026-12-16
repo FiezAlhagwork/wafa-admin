@@ -44,7 +44,7 @@ export function Sidebar({ collapsed = false, onNavigate, pathname }: SidebarProp
           )}
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-0 ring-4 ring-neutral-0/6">
-            <Image src="/brand/wafa-logo.png" alt="" width={26} height={26} className="size-6.5" />
+            <Image src="/brand/wafa-logo.webp" alt="" width={26} height={26} className="size-6.5" />
           </span>
           <span className={cn("flex shrink-0 flex-col gap-1 whitespace-nowrap", railFade(collapsed))}>
             <span className="text-lg leading-none font-black text-neutral-0">وفاء</span>

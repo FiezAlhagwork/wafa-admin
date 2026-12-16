@@ -4,7 +4,7 @@ import { useLocale } from "next-intl";
 import { useEffect, useLayoutEffect } from "react";
 import { coverNewPage, endLangSwitch, isLangSwitching, uncoverNewPage } from "./lang-switch";
 
-const logoMask = { maskImage: "url(/brand/wafa-logo.png)", WebkitMaskImage: "url(/brand/wafa-logo.png)" };
+const logoMask = { maskImage: "url(/brand/wafa-logo.webp)", WebkitMaskImage: "url(/brand/wafa-logo.webp)" };
 
 /**
  * Covers the page with the logo while the site opens and while its language changes. Always in the page and invisible,
