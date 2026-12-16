@@ -6,6 +6,7 @@ import { routing } from "@/i18n/routing";
 import { thmanyah } from "@/lib/fonts";
 import { LangSwitchScript } from "@/site/layout/LangSwitchScript";
 import { LangTransitionOverlay } from "@/site/layout/LangTransitionOverlay";
+import { SectionLinkFocus } from "@/site/layout/SectionLinkFocus";
 import "@/styles/globals.css";
 
 // Canonical and hreflang links are built on this origin, and NEXT_PUBLIC_* is frozen at build time. A production
@@ -40,6 +41,7 @@ export default async function SiteRootLayout({ children, params }: LayoutProps<"
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
       className={thmanyah.variable}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <head>
@@ -53,6 +55,7 @@ export default async function SiteRootLayout({ children, params }: LayoutProps<"
           {/* First in the body: on a slow connection the page must not arrive before its cover. */}
           <LangTransitionOverlay />
           {children}
+          <SectionLinkFocus />
         </NextIntlClientProvider>
       </body>
     </html>

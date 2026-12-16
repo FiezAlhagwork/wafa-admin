@@ -21,6 +21,7 @@ import handCampaign from "./screens/hand-merchant-campaign.webp";
 import handCard from "./screens/hand-merchant-card.webp";
 import handScan from "./screens/hand-merchant-scan.webp";
 import handStats from "./screens/hand-merchant-stats.webp";
+import { ctaButton, dotsOnBrand } from "./styles";
 
 type Item = { title: string; text: string; points?: string[] };
 
@@ -82,8 +83,7 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
       style={{ "--reveal-delay": "200ms" } as CSSProperties}
       className={cn(
         "relative isolate grid grid-cols-1 gap-8 rounded-3xl bg-brand px-7 pt-9 text-neutral-0 sm:mt-36 sm:grid-cols-[auto_1fr] sm:px-9 sm:pt-11 lg:gap-16 lg:px-16 lg:pt-14",
-        // Faint dots, like the grid on a sheet of stamps.
-        "bg-[radial-gradient(color-mix(in_oklab,var(--color-neutral-0)_9%,transparent)_1.6px,transparent_1.7px)] bg-size-[22px_22px]",
+        dotsOnBrand,
       )}
     >
       {/* The feature's number, big and faint in the top corner, clipped to the panel (the phone is not). */}
@@ -141,10 +141,8 @@ export function MerchantFeatures({ items, labels }: { items: Item[]; labels: Lab
           <button
             type="button"
             onClick={() => setSelected(nextIndex)}
-            className={cn(
-              "ms-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-neutral-0/30 bg-neutral-0/6 px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors hover:bg-neutral-0/12",
-              focusRingOnBlue,
-            )}
+            // The site's button, amber on the blue panel, so it reads as the way to the next feature
+            className={ctaButton("accent", cn("ms-auto h-11 px-4 text-sm", focusRingOnBlue))}
           >
             {labels.next.replace("{title}", items[nextIndex]?.title ?? "")}
             <CaretRight aria-hidden weight="bold" className="size-4 rtl:-scale-x-100" />

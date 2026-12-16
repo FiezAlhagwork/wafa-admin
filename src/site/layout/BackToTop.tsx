@@ -32,7 +32,7 @@ export function BackToTop({ label }: { label: string }) {
       onClick={toTop}
       inert={!visible}
       className={cn(
-        "fixed end-5 bottom-5 z-30 grid size-12 place-items-center rounded-full bg-brand text-neutral-0 shadow-popup transition-all duration-300 hover:bg-brand-hover sm:end-8 sm:bottom-8 motion-reduce:transition-none print:hidden",
+        "fixed end-5 bottom-5 z-30 grid size-12 place-items-center rounded-full bg-brand text-neutral-0 shadow-popup ring-2 ring-neutral-0 transition-all duration-300 hover:bg-brand-hover sm:end-8 sm:bottom-8 motion-reduce:transition-none print:hidden",
         focusRingOnBlue,
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
       )}

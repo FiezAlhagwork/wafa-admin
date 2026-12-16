@@ -1,12 +1,14 @@
-import { AppleLogo, ArrowRight, CheckCircle, GooglePlayLogo, WhatsappLogo } from "@phosphor-icons/react/ssr";
+import { ArrowRight, CheckCircle, WhatsappLogo } from "@phosphor-icons/react/ssr";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
 import { focusRing } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { StoreBadges } from "@/site/layout/StoreBadges";
 import { policy } from "@/site/legal/policy-config";
 import heroApp from "./hero-app.webp";
+import { Squiggle } from "./Squiggle";
 import { StampsBackdrop } from "./StampsBackdrop";
 import { ctaButton } from "./styles";
 
@@ -29,18 +31,7 @@ export async function Hero() {
         <div className="flex flex-col items-start self-center sm:pb-4 lg:pb-10">
           <h1 className="hero-enter w-fit text-4xl leading-tight font-black text-fg sm:text-5xl" style={enterDelay(80, 0)}>
             {t("title")}
-            <svg
-              aria-hidden
-              viewBox="0 0 200 12"
-              preserveAspectRatio="none"
-              className="mt-3 block h-3 w-full max-w-96 fill-none stroke-amber stroke-[4]"
-            >
-              <path
-                d="M2 8 Q12 1 22 7 T42 7 T62 7 T82 7 T102 7 T122 7 T142 7 T162 7 T182 7 T198 7"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
+            <Squiggle className="mt-3 max-w-96" />
           </h1>
           <p className="hero-enter mt-4 max-w-xl leading-7 text-fg-muted sm:mt-6 sm:text-lg sm:leading-8" style={enterDelay(150, 1)}>
             {t("lead")}
@@ -83,23 +74,10 @@ export async function Hero() {
             ))}
           </ul>
 
-          {/* Where the customer app is. Not links yet: the store addresses aren't known. */}
+          {/* Where the customer app is (StoreBadges: a link where the store address is known) */}
           <div className="hero-enter mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-8" style={enterDelay(500, 4)}>
             <span className="basis-full text-fg-muted sm:basis-auto">{t("stores")}</span>
-            <span
-              className="inline-flex items-center gap-2 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-neutral-0"
-              dir="ltr"
-            >
-              <GooglePlayLogo aria-hidden weight="fill" className="size-5" />
-              Google Play
-            </span>
-            <span
-              className="inline-flex items-center gap-2 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-neutral-0"
-              dir="ltr"
-            >
-              <AppleLogo aria-hidden weight="fill" className="size-5" />
-              App Store
-            </span>
+            <StoreBadges focusClass={focusRing} />
           </div>
         </div>
 

@@ -21,7 +21,7 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
     <>
       <SiteHeader pathname="/terms" />
       <TermsOfUse />
-      <SiteFooter />
+      <SiteFooter pathname="/terms" />
     </>
   );
 }

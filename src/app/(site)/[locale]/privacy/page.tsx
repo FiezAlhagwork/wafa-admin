@@ -21,7 +21,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
     <>
       <SiteHeader pathname="/privacy" />
       <PrivacyPolicy />
-      <SiteFooter />
+      <SiteFooter pathname="/privacy" />
     </>
   );
 }

@@ -36,6 +36,8 @@ export async function Features() {
           title={t("customers.title")}
           headline={t("customers.headline")}
           note={t("customers.note")}
+          // The same "Next: …" button as the merchants panel, with the same words
+          next={t.raw("merchants.next") as string}
         />
       </div>
     </section>
