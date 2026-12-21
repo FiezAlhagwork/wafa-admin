@@ -41,6 +41,9 @@ export const actions: Record<AuditAction, { label: string; tone: BadgeTone }> = 
   "admin_user.email_synced": { label: "مزامنة بريد حساب إدارة", tone: "info" },
   "admin_user.deleted": { label: "حذف حساب إدارة", tone: "danger" },
   "waitlist.added": { label: "إضافة لقائمة الانتظار", tone: "success" },
+  "waitlist.verified": { label: "التحقق من محل في قائمة الانتظار", tone: "success" },
+  "waitlist.rejected": { label: "استبعاد محل من قائمة الانتظار", tone: "danger" },
+  "waitlist.reopened": { label: "إرجاع محل إلى «جديد»", tone: "neutral" },
 };
 
 export const isAuditAction = (value: string): value is AuditAction => Object.hasOwn(actions, value);
@@ -225,6 +228,8 @@ const fieldLabels: Record<string, string> = {
   source: "مصدر الطلب",
   note: "ملاحظة",
   executes_at: "موعد التنفيذ",
+  address: "العنوان",
+  status_reason: "سبب الاستبعاد",
 };
 
 export const fieldLabel = (key: string) => fieldLabels[key] ?? key;
@@ -253,7 +258,7 @@ export function formatValue(key: string, value: unknown): string {
 
 // The status names the dashboard already shows (StatusBadge), read as text
 const statusLabels: Record<string, string> = Object.fromEntries(
-  (["TRIAL", "ACTIVE", "GRACE", "EXPIRED", "SUSPENDED", "PENDING_DELETION", "DELETED", "PENDING", "APPROVED", "REJECTED"] as Status[]).map(
+  (["TRIAL", "ACTIVE", "GRACE", "EXPIRED", "SUSPENDED", "PENDING_DELETION", "DELETED", "PENDING", "APPROVED", "REJECTED", "new", "verified", "rejected"] as Status[]).map(
     (status) => [status, statusLabel(status)],
   ),
 );

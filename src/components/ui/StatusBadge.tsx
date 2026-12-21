@@ -18,6 +18,10 @@ const statuses = {
   pending: { label: "بانتظار التنفيذ", tone: "neutral" },
   executed: { label: "منفّذ", tone: "success" },
   cancelled: { label: "ملغى", tone: "neutral" },
+  // Waitlist entry
+  new: { label: "جديد", tone: "neutral" },
+  verified: { label: "تم التحقق", tone: "success" },
+  rejected: { label: "مستبعد", tone: "danger" },
   // Admin account (active uses ACTIVE)
   admin_inactive: { label: "معطّل", tone: "neutral" },
   admin_invited: { label: "بانتظار أول دخول", tone: "info" },

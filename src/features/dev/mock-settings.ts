@@ -53,6 +53,7 @@ function checkCommon(body: Record<string, unknown>, fields: Fields) {
 export function createSettingsStore() {
   const billing: BillingSettings = {
     exchange_rate_syp: "13000.00",
+    exchange_rate_live: null,
     payment_review_sla_hours: 24,
     trial_days: 14,
     grace_days: 3,

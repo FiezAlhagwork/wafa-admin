@@ -112,6 +112,7 @@ export function LazyWaitlistForm({ failedText, whatsapp, ...props }: LazyWaitlis
           {[text.fields.ownerName, text.fields.phone, text.fields.businessName].map(field)}
         </div>
         <div className="grid gap-5 sm:grid-cols-2">{[text.fields.businessType, text.fields.governorate].map(field)}</div>
+        {field(text.fields.address)}
         <div className={ctaButton("accent", "w-full")}>{text.submit}</div>
       </div>
       <p className="-mt-1 text-center text-sm text-fg-muted">{text.privacy}</p>

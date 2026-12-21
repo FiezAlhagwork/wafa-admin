@@ -1,14 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
-import { Field, FormDialog, Input, Select, toast } from "@/components/ui";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { CharCounter, Field, FormDialog, Input, Select, Textarea, toast } from "@/components/ui";
 import { useMerchantLookups } from "@/features/merchants/hooks";
 import { handleFormError } from "@/lib/api/action-errors";
 import { hasFieldError } from "@/lib/api/errors";
 import { activeOptions } from "@/lib/options";
 import { useAddWaitlistEntry } from "../hooks";
-import { waitlistEntrySchema, type WaitlistEntryInput, type WaitlistEntryValues } from "../schemas";
+import { ADDRESS_MAX, waitlistEntrySchema, type WaitlistEntryInput, type WaitlistEntryValues } from "../schemas";
 
 /** A shop added after a call or a visit. Mounted only while open, so the fields start empty every time. */
 export function AddWaitlistDialog({ onClose }: { onClose: () => void }) {
@@ -19,9 +19,10 @@ export function AddWaitlistDialog({ onClose }: { onClose: () => void }) {
 
   const form = useForm<WaitlistEntryInput, unknown, WaitlistEntryValues>({
     resolver: zodResolver(waitlistEntrySchema),
-    defaultValues: { business_name: "", owner_name: "", phone: "", business_type_id: "", governorate_id: "" },
+    defaultValues: { business_name: "", owner_name: "", phone: "", business_type_id: "", governorate_id: "", address: "" },
   });
   const errors = form.formState.errors;
+  const address = useWatch({ control: form.control, name: "address" });
 
   const submit = form.handleSubmit((values) =>
     add.mutate(
@@ -119,6 +120,20 @@ export function AddWaitlistDialog({ onClose }: { onClose: () => void }) {
           )}
         />
       </div>
+
+      <Field
+        label="العنوان"
+        required
+        disabled={pending}
+        error={errors.address?.message}
+        hint={
+          <CharCounter length={address.length} max={ADDRESS_MAX}>
+            المنطقة أو الحي، والشارع، وأقرب معلم.
+          </CharCounter>
+        }
+      >
+        <Textarea rows={2} autoComplete="off" maxLength={ADDRESS_MAX} {...form.register("address")} />
+      </Field>
     </FormDialog>
   );
 }
