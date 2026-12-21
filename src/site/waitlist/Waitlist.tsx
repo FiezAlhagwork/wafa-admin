@@ -93,6 +93,8 @@ export async function Waitlist() {
                 governorates={lookups.governorates}
                 businessTypes={lookups.business_types}
                 text={t.raw("form") as WaitlistFormText}
+                failedText={{ message: t("loadFailed"), retry: t("retry"), contact: t("contact") }}
+                whatsapp={whatsapp}
               />
             ) : (
               <div className="flex flex-col items-center gap-5 py-6 text-center">

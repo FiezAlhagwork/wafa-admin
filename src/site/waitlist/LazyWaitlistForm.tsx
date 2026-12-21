@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowClockwise, WhatsappLogo } from "@phosphor-icons/react/ssr";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { ctaButton } from "@/site/home/styles";
 import type { WaitlistFormProps } from "./WaitlistForm";
@@ -7,15 +8,39 @@ import type { WaitlistFormProps } from "./WaitlistForm";
 /** How far ahead of the form its code starts loading, so it is ready by the time the visitor gets there. */
 const loadAhead = "800px";
 
+/** What to show if the form's code can't be fetched (a weak or dropped connection). */
+export type LoadFailedText = {
+  message: string;
+  retry: string;
+  contact: string;
+};
+
+type LazyWaitlistFormProps = WaitlistFormProps & {
+  failedText: LoadFailedText;
+  /** Digits only, as wa.me expects. Empty: no WhatsApp link. */
+  whatsapp: string;
+};
+
 /**
  * The waiting-list form, loaded when the visitor comes near it (or lands on #waitlist). It brings react-hook-form, zod
  * and the dropdowns; kept out of the page's first load, a phone no longer spends seconds running them for a form at the
  * bottom of the page. Until it is ready a still copy holds its place, with the same title, labels and sizes, so nothing
  * moves when the real one comes in. (The code is fetched first and the form swapped in after, so there is no blank.)
+ * If the code can't be fetched, the still copy gives way to a message with a retry button and WhatsApp, so the visitor
+ * is never left with a form that does nothing.
  */
-export function LazyWaitlistForm(props: WaitlistFormProps) {
+export function LazyWaitlistForm({ failedText, whatsapp, ...props }: LazyWaitlistFormProps) {
   const placeholder = useRef<HTMLDivElement>(null);
   const [Form, setForm] = useState<ComponentType<WaitlistFormProps> | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  function load() {
+    import("./WaitlistForm").then(
+      // A function in state is called as an updater: wrap the component in one
+      (module) => setForm(() => module.WaitlistForm),
+      () => setFailed(true),
+    );
+  }
 
   useEffect(() => {
     const node = placeholder.current;
@@ -24,16 +49,48 @@ export function LazyWaitlistForm(props: WaitlistFormProps) {
       ([entry]) => {
         if (!entry?.isIntersecting) return;
         observer.disconnect();
-        // A function in state is called as an updater: wrap the component in one
-        void import("./WaitlistForm").then((module) => setForm(() => module.WaitlistForm));
+        load();
       },
       { rootMargin: `${loadAhead} 0px` },
     );
     observer.observe(node);
     return () => observer.disconnect();
+    // Once, on mount: the retry button calls load() itself
   }, []);
 
   if (Form) return <Form {...props} />;
+
+  if (failed) {
+    return (
+      <div role="alert" className="flex flex-col items-center gap-5 py-6 text-center">
+        <p className="text-lg text-fg-muted">{failedText.message}</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            className={ctaButton("accent", "h-12 px-6 text-base")}
+            onClick={() => {
+              setFailed(false);
+              load();
+            }}
+          >
+            <ArrowClockwise aria-hidden weight="bold" />
+            {failedText.retry}
+          </button>
+          {whatsapp && (
+            <a
+              href={`https://wa.me/${whatsapp}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={ctaButton("plain", "h-12 px-6 text-base")}
+            >
+              <WhatsappLogo aria-hidden weight="fill" />
+              {failedText.contact}
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const { text } = props;
   const box = "h-12 rounded-xl border border-border-input bg-surface";

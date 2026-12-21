@@ -190,6 +190,8 @@
       },
       "unavailable": "We can't load the form right now. Message us on WhatsApp and we'll register your shop.",
       "contact": "Message us on WhatsApp",
+      "loadFailed": "The form couldn't load. Check your internet connection and try again, or register your shop on WhatsApp.",
+      "retry": "Try again",
       "form": {
         "title": "Shop details",
         "allRequired": "All fields are required",

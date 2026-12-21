@@ -18,7 +18,7 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
 
   return (
     <>
-      {/* No header here: on a long page to read it only got in the way. The footer links back. */}
+      {/* No header here: on a long page to read it only got in the way. The logo at the top goes home, the footer has the rest. */}
       <TermsOfUse />
       <SiteFooter pathname="/terms" />
     </>

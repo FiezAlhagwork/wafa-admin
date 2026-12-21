@@ -5,7 +5,6 @@ import { routing } from "@/i18n/routing";
 import { DeleteAccount } from "@/site/legal/DeleteAccount";
 import { legalMetadata } from "@/site/legal/metadata";
 import { SiteFooter } from "@/site/layout/SiteFooter";
-import { SiteHeader } from "@/site/layout/SiteHeader";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/delete-account">) {
   const { locale } = await params;
@@ -19,7 +18,7 @@ export default async function DeleteAccountPage({ params }: PageProps<"/[locale]
 
   return (
     <>
-      <SiteHeader pathname="/delete-account" />
+      {/* No header, like privacy and terms: the logo at the top of the page goes home, the footer has the rest. */}
       <DeleteAccount />
       <SiteFooter pathname="/delete-account" />
     </>
