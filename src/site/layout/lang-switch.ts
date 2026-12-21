@@ -1,15 +1,13 @@
 /**
- * The cover with the logo: while the site opens and while its language changes. Shared by the language link, the
- * overlay that ends it and the script in <head>.
+ * The cover with the logo while the site's language changes (opening the site shows the page straight away).
+ * Shared by the language link, the overlay that ends it and the script in <head>.
  * Its stages are classes on <html>, one added after another; the styles are in globals.css.
  */
 
-/** The overlay covers the page. On from the click (or the opening) until the page is uncovered. */
+/** The overlay covers the page. On from the click until the new page is uncovered. */
 const switching = "lang-switching";
 /** The new page: the logo is there from the first frame, without coming in again. */
 const covered = "lang-covered";
-/** The site is opening, on a full page load: the logo comes in, and the cover waits for the page to load. */
-const intro = "lang-intro";
 /** The logo fades out, the overlay stays. */
 const logoOut = "lang-logo-out";
 /** The overlay lifts off the page. */
@@ -21,8 +19,6 @@ const storageKey = "lang-switch";
 
 /** The overlay never waits longer than this for a new page. */
 const giveUpAfter = 10000;
-/** While the site opens, the longest wait for its images and fonts. */
-const longestLoad = 5000;
 
 let giveUpTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -30,8 +26,6 @@ declare global {
   interface Window {
     /** Set by the script in <head>: uncovers the page if React never gets to it. */
     langSwitchTimer?: ReturnType<typeof setTimeout>;
-    /** When the opening started (performance.now), also from that script. */
-    langIntroStart?: number;
   }
 }
 
@@ -55,7 +49,7 @@ function stopWaiting() {
 export function startLangSwitch() {
   const root = document.documentElement;
   stopWaiting();
-  root.classList.remove(covered, intro, logoOut, lift, arrived);
+  root.classList.remove(covered, logoOut, lift, arrived);
   root.classList.add(switching);
   giveUpTimer = setTimeout(endLangSwitch, giveUpAfter);
   try {
@@ -66,8 +60,6 @@ export function startLangSwitch() {
 /** The new page starts covered. It can come with a new <html>, which has lost the classes. */
 export function coverNewPage() {
   const root = document.documentElement;
-  // The opening covered it already, and its logo is still coming in.
-  if (root.classList.contains(intro)) return;
   root.classList.remove(logoOut, lift, arrived);
   root.classList.add(switching, covered);
 }
@@ -79,44 +71,23 @@ export function uncoverNewPage() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   stopWaiting();
 
-  const leave = () => {
-    window.removeEventListener("load", afterLoad);
-    timer = setTimeout(
-      () => {
-        root.classList.add(covered, logoOut);
-        timer = setTimeout(() => {
-          root.classList.add(lift);
-          timer = setTimeout(endLangSwitch, times.lift);
-        }, times.logoOut);
-      },
-      root.classList.contains(intro) ? introLeft() : times.hold,
-    );
-  };
-  // The logo has come in and rested a moment, however fast the page was.
-  const introLeft = () => Math.max(0, (window.langIntroStart ?? 0) + times.cover + times.logoOut - performance.now());
-  const afterLoad = () => {
-    clearTimeout(timer);
-    leave();
-  };
+  // The logo rests a moment, fades out, then the overlay lifts off.
+  timer = setTimeout(() => {
+    root.classList.add(covered, logoOut);
+    timer = setTimeout(() => {
+      root.classList.add(lift);
+      timer = setTimeout(endLangSwitch, times.lift);
+    }, times.logoOut);
+  }, times.hold);
 
-  if (root.classList.contains(intro) && document.readyState !== "complete") {
-    window.addEventListener("load", afterLoad);
-    timer = setTimeout(leave, longestLoad);
-  } else {
-    leave();
-  }
-
-  return () => {
-    clearTimeout(timer);
-    window.removeEventListener("load", afterLoad);
-  };
+  return () => clearTimeout(timer);
 }
 
 export function endLangSwitch() {
   const root = document.documentElement;
   stopWaiting();
   if (root.classList.contains(switching)) root.classList.add(arrived);
-  root.classList.remove(switching, covered, intro, logoOut, lift);
+  root.classList.remove(switching, covered, logoOut, lift);
   try {
     sessionStorage.removeItem(storageKey);
   } catch {}
@@ -132,7 +103,8 @@ export function isLangSwitching() {
 }
 
 /**
- * Runs in <head> before the first paint, so every full page load starts covered: in the middle of a switch the logo is
- * already there, otherwise the site is opening and the logo comes in. Without JavaScript nothing is ever covered.
+ * Runs in <head> before the first paint. In the middle of a language switch (a full page load of the new language),
+ * the new page starts covered with the logo already there. Any other load (opening the site) shows the page straight
+ * away. Without JavaScript nothing is ever covered.
  */
-export const langSwitchScript = `(function(){var r=document.documentElement,s=null;try{s=sessionStorage.getItem("${storageKey}")}catch(e){}r.classList.add("${switching}",s?"${covered}":"${intro}");window.langIntroStart=performance.now();window.langSwitchTimer=setTimeout(function(){r.classList.remove("${switching}","${covered}","${intro}");try{sessionStorage.removeItem("${storageKey}")}catch(e){}},${giveUpAfter})})()`;
+export const langSwitchScript = `(function(){var r=document.documentElement,s=null;try{s=sessionStorage.getItem("${storageKey}")}catch(e){}if(!s)return;r.classList.add("${switching}","${covered}");window.langSwitchTimer=setTimeout(function(){r.classList.remove("${switching}","${covered}");try{sessionStorage.removeItem("${storageKey}")}catch(e){}},${giveUpAfter})})()`;

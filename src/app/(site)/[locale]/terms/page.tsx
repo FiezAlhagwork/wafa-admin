@@ -5,7 +5,6 @@ import { routing } from "@/i18n/routing";
 import { TermsOfUse } from "@/site/legal/TermsOfUse";
 import { legalMetadata } from "@/site/legal/metadata";
 import { SiteFooter } from "@/site/layout/SiteFooter";
-import { SiteHeader } from "@/site/layout/SiteHeader";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/terms">) {
   const { locale } = await params;
@@ -19,7 +18,7 @@ export default async function TermsPage({ params }: PageProps<"/[locale]/terms">
 
   return (
     <>
-      <SiteHeader pathname="/terms" />
+      {/* No header here: on a long page to read it only got in the way. The footer links back. */}
       <TermsOfUse />
       <SiteFooter pathname="/terms" />
     </>

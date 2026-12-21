@@ -7,7 +7,7 @@ import { coverNewPage, endLangSwitch, isLangSwitching, uncoverNewPage } from "./
 const logoMask = { maskImage: "url(/brand/wafa-logo.webp)", WebkitMaskImage: "url(/brand/wafa-logo.webp)" };
 
 /**
- * Covers the page with the logo while the site opens and while its language changes. Always in the page and invisible,
+ * Covers the page with the logo while the site's language changes (not when the site opens). Always in the page and invisible,
  * until <html> gets the lang-switching class (from LocaleSwitch, or from the script in <head>). The styles are in
  * globals.css.
  */
