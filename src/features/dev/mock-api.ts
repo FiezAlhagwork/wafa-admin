@@ -12,7 +12,7 @@ import { listAudit } from "./mock-audit";
 import { createFinanceStore } from "./mock-finance";
 import { createLookupStore, type LookupResult } from "./mock-lookups";
 import { createMerchantStore, filterMerchantSeeds, governorates, toMerchant, toMerchantDetail } from "./mock-merchants";
-import type { AddWaitlistBody, AdminOverview, AdminPayment, AdminUser } from "@/lib/api/types";
+import type { AddWaitlistBody, AdminOverview, AdminPayment, AdminUser, ReviewWaitlistBody, WaitlistStatus } from "@/lib/api/types";
 
 export type MockScenario = "super_admin" | "admin" | "reviewer" | "support" | "loading" | "error";
 
@@ -526,21 +526,36 @@ function createHandler(scenario: MockScenario): AxiosAdapter {
       if (method === "get") {
         const q = String(config.params?.q ?? "");
         if (q.trim().length === 1) throw failure(config, 422, "VALIDATION_FAILED", { fields: { q: ["min"] } });
-        const found = waitlist.list(q);
+        const status = config.params?.status as WaitlistStatus | undefined;
+        if (status && !["new", "verified", "rejected"].includes(status)) {
+          throw failure(config, 422, "VALIDATION_FAILED", { fields: { status: ["in"] } });
+        }
+        const found = waitlist.list(q, status);
         const start = Number(config.params?.cursor ?? 0);
         const next = start + PAGE_SIZE;
         return respond(config, {
-          // `total` is the whole list, searching or not
+          // `total` counts every entry but the rejected ones, whatever the filter
           data: found.slice(start, next),
-          meta: { next_cursor: next < found.length ? String(next) : null, total: waitlist.list("").length },
+          meta: { next_cursor: next < found.length ? String(next) : null, total: waitlist.total() },
         });
       }
       if (method === "post") {
         const addedBy = scenario === "support" ? { id: 3, name: "كريم الدعم" } : actor;
         const result = waitlist.add(bodyOf<AddWaitlistBody>(config), lookups.types(), addedBy);
-        if (!result.ok) throw failure(config, 422, "VALIDATION_FAILED", { fields: result.fields });
+        if (!result.ok) throw failure(config, 422, "VALIDATION_FAILED", { fields: "fields" in result ? result.fields : {} });
         return { ...respond(config, { data: result.data }), status: 201 };
       }
+    }
+    const waitlistEntry = url.match(/^\/admin\/waitlist\/(\d+)$/);
+    if (waitlistEntry && method === "patch") {
+      if (scenario === "reviewer") throw failure(config, 403, "FORBIDDEN");
+      const reviewer = scenario === "support" ? { id: 3, name: "كريم الدعم" } : actor;
+      const result = waitlist.review(Number(waitlistEntry[1]), bodyOf<ReviewWaitlistBody>(config), reviewer);
+      if (!result.ok) {
+        if ("notFound" in result) throw failure(config, 404, "NOT_FOUND");
+        throw failure(config, 422, "VALIDATION_FAILED", { fields: result.fields });
+      }
+      return respond(config, { data: result.data });
     }
 
     // Customers: found by the full number only, like the server (both 09… and +9639…)

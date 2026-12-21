@@ -314,11 +314,11 @@ All defined in `@theme` in `styles/globals.css`. **Never use hex colors in compo
 
 | Status | Color |
 |---|---|
-| `ACTIVE` · `APPROVED` · `executed` | `success` |
+| `ACTIVE` · `APPROVED` · `executed` · waitlist `verified` | `success` |
 | `TRIAL` | `info` |
 | `GRACE` · `overdue` · `duplicate_reference` | `warning` |
-| `EXPIRED` · `PENDING` · `pending` | `neutral` |
-| `SUSPENDED` · `REJECTED` · `PENDING_DELETION` · `DELETED` | `danger` |
+| `EXPIRED` · `PENDING` · `pending` · waitlist `new` | `neutral` |
+| `SUSPENDED` · `REJECTED` · `PENDING_DELETION` · `DELETED` · waitlist `rejected` | `danger` |
 | `cancelled` · admin account deactivated · registration in progress (`status: null`) | `neutral` |
 | admin account not yet linked (waiting for the first sign-in) | `info` |
 

@@ -203,6 +203,8 @@
           "businessNamePlaceholder": "سوبرماركت النور",
           "businessType": "نوع النشاط",
           "governorate": "المحافظة",
+          "address": "عنوان المحل",
+          "addressPlaceholder": "الحي، الشارع، وأقرب معلم",
           "choose": "اختر"
         },
         "submit": "سجّلني",
@@ -212,6 +214,8 @@
           "required": "هذا الحقل مطلوب",
           "tooShort": "حرفان على الأقل",
           "tooLong": "80 حرفاً على الأكثر",
+          "addressTooShort": "اكتب العنوان بتفصيل أكثر: 5 أحرف على الأقل",
+          "addressTooLong": "200 حرف على الأكثر",
           "phone": "أدخل رقم موبايل سورياً، مثل 0933123456",
           "choose": "اختر من القائمة",
           "invalid": "تحقّق من هذه القيمة",

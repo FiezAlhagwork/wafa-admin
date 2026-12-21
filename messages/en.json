@@ -204,6 +204,8 @@
           "businessNamePlaceholder": "Al-Noor Supermarket",
           "businessType": "Type of business",
           "governorate": "Governorate",
+          "address": "Shop address",
+          "addressPlaceholder": "Area, street and nearest landmark",
           "choose": "Choose"
         },
         "submit": "Sign me up",
@@ -213,6 +215,8 @@
           "required": "This field is required",
           "tooShort": "At least 2 characters",
           "tooLong": "80 characters at most",
+          "addressTooShort": "Add a little more detail: at least 5 characters",
+          "addressTooLong": "200 characters at most",
           "phone": "Enter a Syrian mobile number, like 0933123456",
           "choose": "Choose from the list",
           "invalid": "Check this value",

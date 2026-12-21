@@ -18,6 +18,8 @@ export type WaitlistEntry = {
   business_name: string;
   business_type_id: number;
   governorate_id: number;
+  /** The area, the street and the nearest landmark: 5 to 200 characters. */
+  address: string;
   /** The hidden field bots fill in (honeypot). People leave it empty. */
   website: string;
 };

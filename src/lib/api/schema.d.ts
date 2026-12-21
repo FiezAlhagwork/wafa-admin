@@ -30,7 +30,7 @@ export interface paths {
         };
         /**
          * صحة السيرفر لأداة المراقبة
-         * @description لـ Uptime Kuma، طلب كل دقيقة. بخلاف `/up` (بيثبت إنو PHP شغّال بس)، هاد بيوصل للداتابيس والكاش والـ queue. بيرجع بس `ok` أو `fail` لكل جزء، بدون سبب العطل (السبب باللوغ). بدون rate limit، وما بيتخزّن (`Cache-Control: no-store`).
+         * @description لـ Uptime Kuma، طلب كل دقيقة. بخلاف `/up` (بيثبت إنو PHP شغّال بس)، هاد بيوصل للداتابيس والكاش، وبيشيّك إنو الـ worker شغّال. بيرجع بس `ok` أو `fail` لكل جزء، بدون سبب العطل (السبب باللوغ). الـ queue بيفشل (`503`) إذا الـ worker ما عالج heartbeat من 5 دقايق. 60 طلب بالدقيقة لكل عنوان، وما بيتخزّن (`Cache-Control: no-store`).
          */
         get: operations["health"];
         put?: never;
@@ -1666,7 +1666,8 @@ export interface paths {
         };
         /**
          * قائمة الانتظار
-         * @description الأحدث أول. `q` رقم (أي صيغة مقبولة) أو جزء من اسم صاحب المحل أو اسم المحل. `meta.total` عدد القائمة كلها.
+         * @description الأحدث أول. بدون `status` بيرجع الكل **ما عدا** المستبعدين (`rejected`). `q` رقم (أي صيغة مقبولة) أو جزء من اسم
+         *     صاحب المحل أو اسم المحل أو العنوان. `meta.total` عدد غير المستبعدين، مهما كان الفلتر.
          *     `added_by` مين ضاف المحل من اللوحة، و`null` لتسجيلات الموقع. الصلاحية `view-merchants-and-customers`.
          */
         get: operations["adminListWaitlist"];
@@ -1674,13 +1675,36 @@ export interface paths {
         /**
          * إضافة محل لقائمة الانتظار
          * @description بعد اتصال أو زيارة. `source = dashboard` و`added_by` = الأدمن، وبينسجّل بسجل التدقيق (`waitlist.added`).
-         *     رقم موجود بالقائمة بيرجع `422` (`phone: taken`).
+         *     رقم موجود بالقائمة، حتى لو مستبعد، بيرجع `422` (`phone: taken`). الصلاحية `view-merchants-and-customers`.
          */
         post: operations["adminAddWaitlistEntry"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/admin/waitlist/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * تحقق من تسجيل، أو استبعاده، أو إرجاعه لجديد
+         * @description كل الانتقالات مسموحة. `reason` إلزامي مع `rejected`، واختياري مع الباقي (وقتها بينكتب بسجل التدقيق بس).
+         *     الرجعة لـ`new` بتفضّي `status_reason` و`reviewed_by` و`reviewed_at`. بينسجّل بسجل التدقيق (`waitlist.verified`،
+         *     `waitlist.rejected`، `waitlist.reopened`). تكرار نفس الحالة ما بيغيّر ولا بيسجّل شي، إلا `rejected` بسبب جديد.
+         *     الصلاحية `view-merchants-and-customers`.
+         */
+        patch: operations["adminReviewWaitlistEntry"];
         trace?: never;
     };
     "/admin/customers": {
@@ -2061,7 +2085,7 @@ export interface paths {
         /**
          * التسجيل بقائمة الانتظار من الموقع
          * @description فورم الموقع قبل الإطلاق: المحل وطريقة التواصل مع صاحبه. **رقم وحد = تسجيل وحد**: الرقم الموجود بيرجع `200`
-         *     بنفس الرد وما بيتغيّر شي (`0933…` و`+963933…` نفس الرقم). حقل `website` مخفي عن الناس (honeypot): إذا انعبّى
+         *     بنفس الرد وما بيتغيّر شي (`0933…` و`+963933…` نفس الرقم)، والرقم المستبعد متله. حقل `website` مخفي عن الناس (honeypot): إذا انعبّى
          *     الرد نجاح وما بينحفظ شي. 10 محاولات بالساعة لكل IP. الرد فيه عدد المنتظرين، لعرضه بعد التسجيل.
          */
         post: operations["publicJoinWaitlist"];
@@ -2100,7 +2124,7 @@ export interface paths {
         };
         /**
          * كم محل ناطر الإطلاق
-         * @description العدد الحقيقي (الموقع + يلي انضافوا من لوحة الإدارة). الرد فيه `Cache-Control: public, max-age=60`.
+         * @description العدد الحقيقي (الموقع + يلي انضافوا من لوحة الإدارة)، بدون المستبعدين. الرد فيه `Cache-Control: public, max-age=60`.
          */
         get: operations["publicWaitlistCount"];
         put?: never;
@@ -2193,10 +2217,28 @@ export interface components {
                  */
                 cache: "ok" | "fail";
                 /**
-                 * @description Redis (الـ queue)
+                 * @description الـ worker عالج heartbeat خلال آخر 5 دقايق
                  * @enum {string}
                  */
                 queue: "ok" | "fail";
+                /** @description استعمال الديسك (الديسك يلي عليه الـ storage والداتابيس)، أرقام بس للوحة المراقبة. ما إلو status، وما بيغيّر `status` ولا كود الرد. بيغيب إذا ما انقرى الديسك. */
+                disk?: {
+                    /**
+                     * @description النسبة المستعملة، لأقرب منزلة عشرية
+                     * @example 72.4
+                     */
+                    used_percent: number;
+                    /**
+                     * @description المساحة الفاضية بالـ GiB
+                     * @example 27.6
+                     */
+                    free_gb: number;
+                    /**
+                     * @description الحجم الكلي بالـ GiB
+                     * @example 100
+                     */
+                    total_gb: number;
+                };
             };
         };
         /**
@@ -2725,6 +2767,11 @@ export interface components {
             name: string;
             is_active: boolean;
         };
+        /**
+         * @description `new` جديد · `verified` تم التحقق · `rejected` مستبعد (كذب أو احتيال)
+         * @enum {string}
+         */
+        WaitlistStatus: "new" | "verified" | "rejected";
         WaitlistEntry: {
             id: number;
             owner_name: string;
@@ -2732,12 +2779,23 @@ export interface components {
             business_name: string;
             business_type: components["schemas"]["Lookup"];
             governorate: components["schemas"]["Lookup"];
+            /** @description `null` للتسجيلات القديمة، قبل ما ينطلب العنوان */
+            address: string | null;
             /** @enum {string} */
             source: "website" | "dashboard";
             added_by: {
                 id: number;
                 name: string;
             } | null;
+            status: components["schemas"]["WaitlistStatus"];
+            /** @description سبب الاستبعاد، و`null` لغير المستبعد */
+            status_reason: string | null;
+            /** @description مين تحقق أو استبعد، و`null` إذا الحالة `new` */
+            reviewed_by: {
+                id: number;
+                name: string;
+            } | null;
+            reviewed_at: components["schemas"]["DateTime"] | null;
             created_at: components["schemas"]["DateTime"];
         };
         CursorMeta: {
@@ -3209,7 +3267,7 @@ export interface components {
          * @description كل عملية بيسجّلها سجل التدقيق. مفاتيح `before` و`after` لكل وحدة بالدليل §5.28.
          * @enum {string}
          */
-        AuditAction: "admin_user.created" | "admin_user.updated" | "admin_user.deactivated" | "admin_user.linked" | "admin_user.unlinked" | "admin_user.email_synced" | "admin_user.deleted" | "merchant.identity_updated" | "merchant.cover_removed" | "merchant.link_removed" | "merchant.suspended" | "merchant.reactivated" | "merchant.deletion_scheduled" | "merchant.deletion_cancelled" | "merchant.deleted" | "merchant.clerk_user_deleted" | "card.suspended" | "trial.extended" | "customer.birthdate_updated" | "customer.phone_revealed" | "customer.deleted" | "stamp.cancelled" | "payment.approved" | "payment.rejected" | "package.created" | "package.updated" | "settings.app_updated" | "settings.billing_updated" | "settings.payment_method_updated" | "waitlist.added";
+        AuditAction: "admin_user.created" | "admin_user.updated" | "admin_user.deactivated" | "admin_user.linked" | "admin_user.unlinked" | "admin_user.email_synced" | "admin_user.deleted" | "merchant.identity_updated" | "merchant.cover_removed" | "merchant.link_removed" | "merchant.suspended" | "merchant.reactivated" | "merchant.deletion_scheduled" | "merchant.deletion_cancelled" | "merchant.deleted" | "merchant.clerk_user_deleted" | "card.suspended" | "trial.extended" | "customer.birthdate_updated" | "customer.phone_revealed" | "customer.deleted" | "stamp.cancelled" | "payment.approved" | "payment.rejected" | "package.created" | "package.updated" | "settings.app_updated" | "settings.billing_updated" | "settings.payment_method_updated" | "waitlist.added" | "waitlist.verified" | "waitlist.rejected" | "waitlist.reopened";
         AuditLogEntry: {
             id: number;
             action: components["schemas"]["AuditAction"];
@@ -3580,7 +3638,15 @@ export interface components {
             content: {
                 "application/json": {
                     data: {
+                        /** @description السعر اليدوي، الاحتياط لما سعر SP Today مش موجود أو عمره أكتر من 24 ساعة */
                         exchange_rate_syp: components["schemas"]["Money"];
+                        /** @description للقراءة بس. آخر سعر مبيع للدولار بدمشق من SP Today (بيتجدد مرتين باليوم)، `null` إذا ما انجاب ولا مرة */
+                        exchange_rate_live: {
+                            rate: components["schemas"]["Money"];
+                            fetched_at: components["schemas"]["DateTime"];
+                            /** @description `true`: الأسعار والدفعات عم تستعمله هلأ. `false`: عمره أكتر من 24 ساعة، فعم ينستعمل `exchange_rate_syp` */
+                            in_use: boolean;
+                        } | null;
                         payment_review_sla_hours: number;
                         trial_days: number;
                         grace_days: number;
@@ -3790,13 +3856,19 @@ export interface operations {
                      *       "checks": {
                      *         "database": "ok",
                      *         "cache": "ok",
-                     *         "queue": "ok"
+                     *         "queue": "ok",
+                     *         "disk": {
+                     *           "used_percent": 72.4,
+                     *           "free_gb": 27.6,
+                     *           "total_gb": 100
+                     *         }
                      *       }
                      *     }
                      */
                     "application/json": components["schemas"]["HealthStatus"];
                 };
             };
+            429: components["responses"]["RateLimited"];
             /** @description جزء واقف على الأقل، ومكتوب جنبه `fail` */
             503: {
                 headers: {
@@ -3809,7 +3881,12 @@ export interface operations {
                      *       "checks": {
                      *         "database": "fail",
                      *         "cache": "ok",
-                     *         "queue": "ok"
+                     *         "queue": "ok",
+                     *         "disk": {
+                     *           "used_percent": 72.4,
+                     *           "free_gb": 27.6,
+                     *           "total_gb": 100
+                     *         }
                      *       }
                      *     }
                      */
@@ -6392,6 +6469,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                status?: components["schemas"]["WaitlistStatus"];
                 /** @description `meta.next_cursor` من الصفحة السابقة */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
@@ -6438,6 +6516,8 @@ export interface operations {
                     business_type_id: number;
                     /** @description من `lookups.governorates`، فعّالة */
                     governorate_id: number;
+                    /** @description المنطقة أو الحي، والشارع، وأقرب معلم */
+                    address: string;
                 };
             };
         };
@@ -6455,6 +6535,42 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    adminReviewWaitlistEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    status: components["schemas"]["WaitlistStatus"];
+                    /** @description إلزامي مع `rejected` */
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description التسجيل بعد التعديل */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WaitlistEntry"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
         };
     };
@@ -7069,6 +7185,8 @@ export interface operations {
                     business_type_id: number;
                     /** @description من `lookups.governorates`، فعّالة */
                     governorate_id: number;
+                    /** @description المنطقة أو الحي، والشارع، وأقرب معلم */
+                    address: string;
                 } & {
                     /** @description honeypot، لازم يضل فاضي ومخفي */
                     website?: string | null;

@@ -24,6 +24,8 @@ export type WaitlistFormText = {
     businessNamePlaceholder: string;
     businessType: string;
     governorate: string;
+    address: string;
+    addressPlaceholder: string;
     choose: string;
   };
   submit: string;
@@ -33,6 +35,8 @@ export type WaitlistFormText = {
     required: string;
     tooShort: string;
     tooLong: string;
+    addressTooShort: string;
+    addressTooLong: string;
     phone: string;
     choose: string;
     invalid: string;
@@ -51,6 +55,9 @@ export type WaitlistFormProps = {
 /** The backend's limits on the two names (JoinWaitlistRequest). */
 const nameMin = 2;
 const nameMax = 80;
+/** The backend's limits on the address: the area, the street and the nearest landmark. */
+const addressMin = 5;
+const addressMax = 200;
 
 function waitlistSchema(errors: WaitlistFormText["errors"]) {
   const name = z.string().trim().min(1, errors.required).min(nameMin, errors.tooShort).max(nameMax, errors.tooLong);
@@ -64,6 +71,12 @@ function waitlistSchema(errors: WaitlistFormText["errors"]) {
       .refine((value) => normalizePhone(value) !== null, errors.phone),
     business_type_id: z.string().min(1, errors.choose),
     governorate_id: z.string().min(1, errors.choose),
+    address: z
+      .string()
+      .trim()
+      .min(1, errors.required)
+      .min(addressMin, errors.addressTooShort)
+      .max(addressMax, errors.addressTooLong),
     website: z.string(),
   });
 }
@@ -77,10 +90,11 @@ const empty: WaitlistValues = {
   business_name: "",
   business_type_id: "",
   governorate_id: "",
+  address: "",
   website: "",
 };
 
-const formFields: FieldName[] = ["owner_name", "phone", "business_name", "business_type_id", "governorate_id"];
+const formFields: FieldName[] = ["owner_name", "phone", "business_name", "business_type_id", "governorate_id", "address"];
 
 /**
  * The sign-up form. It goes from the browser straight to the backend; a success replaces the form and moves the
@@ -102,6 +116,7 @@ export function WaitlistForm({ governorates, businessTypes, text }: WaitlistForm
     if (rule === "required") return text.errors.required;
     if (field === "phone") return text.errors.phone;
     if (field === "business_type_id" || field === "governorate_id") return text.errors.choose;
+    if (field === "address") return rule === "max" ? text.errors.addressTooLong : text.errors.addressTooShort;
     if (rule === "min") return text.errors.tooShort;
     if (rule === "max") return text.errors.tooLong;
     return text.errors.invalid;
@@ -115,6 +130,7 @@ export function WaitlistForm({ governorates, businessTypes, text }: WaitlistForm
       business_name: values.business_name,
       business_type_id: Number(values.business_type_id),
       governorate_id: Number(values.governorate_id),
+      address: values.address,
       website: values.website,
     });
 
@@ -241,6 +257,17 @@ export function WaitlistForm({ governorates, businessTypes, text }: WaitlistForm
             />
           </Field>
         </div>
+        {/* Where the shop is, under its governorate: the team visits or calls before the launch */}
+        <Field label={text.fields.address} error={errors.address?.message}>
+          <Input
+            required
+            autoComplete="street-address"
+            maxLength={addressMax}
+            placeholder={text.fields.addressPlaceholder}
+            className={controlSize}
+            {...register("address")}
+          />
+        </Field>
 
         {/* For bots only: hidden from people and screen readers, and never reached with Tab. */}
         <div aria-hidden className="pointer-events-none absolute size-px overflow-hidden opacity-0">

@@ -76,8 +76,8 @@ paths:
       operationId: health
       summary: صحة السيرفر لأداة المراقبة
       description: >-
-        لـ Uptime Kuma، طلب كل دقيقة. بخلاف `/up` (بيثبت إنو PHP شغّال بس)، هاد بيوصل للداتابيس والكاش والـ queue.
-        بيرجع بس `ok` أو `fail` لكل جزء، بدون سبب العطل (السبب باللوغ). بدون rate limit، وما بيتخزّن (`Cache-Control: no-store`).
+        لـ Uptime Kuma، طلب كل دقيقة. بخلاف `/up` (بيثبت إنو PHP شغّال بس)، هاد بيوصل للداتابيس والكاش، وبيشيّك إنو الـ worker شغّال.
+        بيرجع بس `ok` أو `fail` لكل جزء، بدون سبب العطل (السبب باللوغ). الـ queue بيفشل (`503`) إذا الـ worker ما عالج heartbeat من 5 دقايق. 60 طلب بالدقيقة لكل عنوان، وما بيتخزّن (`Cache-Control: no-store`).
       security: []
       responses:
         '200':
@@ -85,13 +85,14 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HealthStatus' }
-              example: { status: ok, checks: { database: ok, cache: ok, queue: ok } }
+              example: { status: ok, checks: { database: ok, cache: ok, queue: ok, disk: { used_percent: 72.4, free_gb: 27.6, total_gb: 100 } } }
         '503':
           description: جزء واقف على الأقل، ومكتوب جنبه `fail`
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HealthStatus' }
-              example: { status: fail, checks: { database: fail, cache: ok, queue: ok } }
+              example: { status: fail, checks: { database: fail, cache: ok, queue: ok, disk: { used_percent: 72.4, free_gb: 27.6, total_gb: 100 } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # ─────────────────────────── تطبيق الزبون ───────────────────────────
   /customer/config:
@@ -2360,11 +2361,13 @@ paths:
       operationId: adminListWaitlist
       summary: قائمة الانتظار
       description: |
-        الأحدث أول. `q` رقم (أي صيغة مقبولة) أو جزء من اسم صاحب المحل أو اسم المحل. `meta.total` عدد القائمة كلها.
+        الأحدث أول. بدون `status` بيرجع الكل **ما عدا** المستبعدين (`rejected`). `q` رقم (أي صيغة مقبولة) أو جزء من اسم
+        صاحب المحل أو اسم المحل أو العنوان. `meta.total` عدد غير المستبعدين، مهما كان الفلتر.
         `added_by` مين ضاف المحل من اللوحة، و`null` لتسجيلات الموقع. الصلاحية `view-merchants-and-customers`.
       security: [{ clerkSession: [] }]
       parameters:
         - { name: q, in: query, required: false, schema: { type: string, minLength: 2, maxLength: 100 } }
+        - { name: status, in: query, required: false, schema: { $ref: '#/components/schemas/WaitlistStatus' } }
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -2395,7 +2398,7 @@ paths:
       summary: إضافة محل لقائمة الانتظار
       description: |
         بعد اتصال أو زيارة. `source = dashboard` و`added_by` = الأدمن، وبينسجّل بسجل التدقيق (`waitlist.added`).
-        رقم موجود بالقائمة بيرجع `422` (`phone: taken`).
+        رقم موجود بالقائمة، حتى لو مستبعد، بيرجع `422` (`phone: taken`). الصلاحية `view-merchants-and-customers`.
       security: [{ clerkSession: [] }]
       requestBody:
         required: true
@@ -2404,13 +2407,14 @@ paths:
             schema:
               allOf:
                 - type: object
-                  required: [owner_name, phone, business_name, business_type_id, governorate_id]
+                  required: [owner_name, phone, business_name, business_type_id, governorate_id, address]
                   properties:
                     owner_name: { type: string, minLength: 2, maxLength: 80 }
                     phone: { $ref: '#/components/schemas/Phone' }
                     business_name: { type: string, minLength: 2, maxLength: 80 }
                     business_type_id: { type: integer, description: من `lookups.business_types`، فعّال }
                     governorate_id: { type: integer, description: من `lookups.governorates`، فعّالة }
+                    address: { type: string, minLength: 5, maxLength: 200, description: 'المنطقة أو الحي، والشارع، وأقرب معلم' }
       responses:
         '201':
           description: انضاف
@@ -2423,6 +2427,44 @@ paths:
                   data: { $ref: '#/components/schemas/WaitlistEntry' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /admin/waitlist/{id}:
+    patch:
+      tags: [الإدارة — قائمة الانتظار]
+      operationId: adminReviewWaitlistEntry
+      summary: تحقق من تسجيل، أو استبعاده، أو إرجاعه لجديد
+      description: |
+        كل الانتقالات مسموحة. `reason` إلزامي مع `rejected`، واختياري مع الباقي (وقتها بينكتب بسجل التدقيق بس).
+        الرجعة لـ`new` بتفضّي `status_reason` و`reviewed_by` و`reviewed_at`. بينسجّل بسجل التدقيق (`waitlist.verified`،
+        `waitlist.rejected`، `waitlist.reopened`). تكرار نفس الحالة ما بيغيّر ولا بيسجّل شي، إلا `rejected` بسبب جديد.
+        الصلاحية `view-merchants-and-customers`.
+      security: [{ clerkSession: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/WaitlistStatus' }
+                reason: { type: [string, 'null'], minLength: 3, maxLength: 255, description: إلزامي مع `rejected` }
+      responses:
+        '200':
+          description: التسجيل بعد التعديل
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/WaitlistEntry' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
   /admin/customers:
@@ -2978,7 +3020,7 @@ paths:
       summary: التسجيل بقائمة الانتظار من الموقع
       description: |
         فورم الموقع قبل الإطلاق: المحل وطريقة التواصل مع صاحبه. **رقم وحد = تسجيل وحد**: الرقم الموجود بيرجع `200`
-        بنفس الرد وما بيتغيّر شي (`0933…` و`+963933…` نفس الرقم). حقل `website` مخفي عن الناس (honeypot): إذا انعبّى
+        بنفس الرد وما بيتغيّر شي (`0933…` و`+963933…` نفس الرقم)، والرقم المستبعد متله. حقل `website` مخفي عن الناس (honeypot): إذا انعبّى
         الرد نجاح وما بينحفظ شي. 10 محاولات بالساعة لكل IP. الرد فيه عدد المنتظرين، لعرضه بعد التسجيل.
       security: []
       requestBody:
@@ -2988,13 +3030,14 @@ paths:
             schema:
               allOf:
                 - type: object
-                  required: [owner_name, phone, business_name, business_type_id, governorate_id]
+                  required: [owner_name, phone, business_name, business_type_id, governorate_id, address]
                   properties:
                     owner_name: { type: string, minLength: 2, maxLength: 80 }
                     phone: { $ref: '#/components/schemas/Phone' }
                     business_name: { type: string, minLength: 2, maxLength: 80 }
                     business_type_id: { type: integer, description: من `lookups.business_types`، فعّال }
                     governorate_id: { type: integer, description: من `lookups.governorates`، فعّالة }
+                    address: { type: string, minLength: 5, maxLength: 200, description: 'المنطقة أو الحي، والشارع، وأقرب معلم' }
                 - type: object
                   properties:
                     website: { type: [string, 'null'], description: honeypot، لازم يضل فاضي ومخفي }
@@ -3032,7 +3075,7 @@ paths:
       tags: [الموقع]
       operationId: publicWaitlistCount
       summary: كم محل ناطر الإطلاق
-      description: 'العدد الحقيقي (الموقع + يلي انضافوا من لوحة الإدارة). الرد فيه `Cache-Control: public, max-age=60`.'
+      description: 'العدد الحقيقي (الموقع + يلي انضافوا من لوحة الإدارة)، بدون المستبعدين. الرد فيه `Cache-Control: public, max-age=60`.'
       security: []
       responses:
         '200': { $ref: '#/components/responses/WaitlistCount' }
@@ -3404,9 +3447,19 @@ components:
             properties:
               data:
                 type: object
-                required: [exchange_rate_syp, payment_review_sla_hours, trial_days, grace_days, payment_methods]
+                required: [exchange_rate_syp, exchange_rate_live, payment_review_sla_hours, trial_days, grace_days, payment_methods]
                 properties:
-                  exchange_rate_syp: { $ref: '#/components/schemas/Money' }
+                  exchange_rate_syp:
+                    allOf: [{ $ref: '#/components/schemas/Money' }]
+                    description: السعر اليدوي، الاحتياط لما سعر SP Today مش موجود أو عمره أكتر من 24 ساعة
+                  exchange_rate_live:
+                    type: [object, 'null']
+                    description: للقراءة بس. آخر سعر مبيع للدولار بدمشق من SP Today (بيتجدد مرتين باليوم)، `null` إذا ما انجاب ولا مرة
+                    required: [rate, fetched_at, in_use]
+                    properties:
+                      rate: { $ref: '#/components/schemas/Money' }
+                      fetched_at: { $ref: '#/components/schemas/DateTime' }
+                      in_use: { type: boolean, description: '`true`: الأسعار والدفعات عم تستعمله هلأ. `false`: عمره أكتر من 24 ساعة، فعم ينستعمل `exchange_rate_syp`' }
                   payment_review_sla_hours: { type: integer }
                   trial_days: { type: integer }
                   grace_days: { type: integer }
@@ -3510,7 +3563,17 @@ components:
           properties:
             database: { type: string, enum: [ok, fail], description: MySQL }
             cache: { type: string, enum: [ok, fail], description: Redis (الكاش) }
-            queue: { type: string, enum: [ok, fail], description: Redis (الـ queue) }
+            queue: { type: string, enum: [ok, fail], description: الـ worker عالج heartbeat خلال آخر 5 دقايق }
+            disk:
+              type: object
+              description: >-
+                استعمال الديسك (الديسك يلي عليه الـ storage والداتابيس)، أرقام بس للوحة المراقبة.
+                ما إلو status، وما بيغيّر `status` ولا كود الرد. بيغيب إذا ما انقرى الديسك.
+              required: [used_percent, free_gb, total_gb]
+              properties:
+                used_percent: { type: number, description: النسبة المستعملة، لأقرب منزلة عشرية, example: 72.4 }
+                free_gb: { type: number, description: المساحة الفاضية بالـ GiB, example: 27.6 }
+                total_gb: { type: number, description: الحجم الكلي بالـ GiB, example: 100 }
     # ── أساسيات ──
     DateTime:
       type: string
@@ -4122,9 +4185,13 @@ components:
         id: { type: integer }
         name: { type: string }
         is_active: { type: boolean }
+    WaitlistStatus:
+      type: string
+      enum: [new, verified, rejected]
+      description: '`new` جديد · `verified` تم التحقق · `rejected` مستبعد (كذب أو احتيال)'
     WaitlistEntry:
       type: object
-      required: [id, owner_name, phone, business_name, business_type, governorate, source, added_by, created_at]
+      required: [id, owner_name, phone, business_name, business_type, governorate, address, source, added_by, status, status_reason, reviewed_by, reviewed_at, created_at]
       properties:
         id: { type: integer }
         owner_name: { type: string }
@@ -4132,6 +4199,7 @@ components:
         business_name: { type: string }
         business_type: { $ref: '#/components/schemas/Lookup' }
         governorate: { $ref: '#/components/schemas/Lookup' }
+        address: { type: [string, 'null'], description: '`null` للتسجيلات القديمة، قبل ما ينطلب العنوان' }
         source: { type: string, enum: [website, dashboard] }
         added_by:
           oneOf:
@@ -4140,6 +4208,21 @@ components:
               properties:
                 id: { type: integer }
                 name: { type: string }
+            - { type: 'null' }
+        status: { $ref: '#/components/schemas/WaitlistStatus' }
+        status_reason: { type: [string, 'null'], description: سبب الاستبعاد، و`null` لغير المستبعد }
+        reviewed_by:
+          description: مين تحقق أو استبعد، و`null` إذا الحالة `new`
+          oneOf:
+            - type: object
+              required: [id, name]
+              properties:
+                id: { type: integer }
+                name: { type: string }
+            - { type: 'null' }
+        reviewed_at:
+          oneOf:
+            - { $ref: '#/components/schemas/DateTime' }
             - { type: 'null' }
         created_at: { $ref: '#/components/schemas/DateTime' }
     CursorMeta:
@@ -4708,7 +4791,7 @@ components:
     AuditAction:
       type: string
       description: كل عملية بيسجّلها سجل التدقيق. مفاتيح `before` و`after` لكل وحدة بالدليل §5.28.
-      enum: [admin_user.created, admin_user.updated, admin_user.deactivated, admin_user.linked, admin_user.unlinked, admin_user.email_synced, admin_user.deleted, merchant.identity_updated, merchant.cover_removed, merchant.link_removed, merchant.suspended, merchant.reactivated, merchant.deletion_scheduled, merchant.deletion_cancelled, merchant.deleted, merchant.clerk_user_deleted, card.suspended, trial.extended, customer.birthdate_updated, customer.phone_revealed, customer.deleted, stamp.cancelled, payment.approved, payment.rejected, package.created, package.updated, settings.app_updated, settings.billing_updated, settings.payment_method_updated, waitlist.added]
+      enum: [admin_user.created, admin_user.updated, admin_user.deactivated, admin_user.linked, admin_user.unlinked, admin_user.email_synced, admin_user.deleted, merchant.identity_updated, merchant.cover_removed, merchant.link_removed, merchant.suspended, merchant.reactivated, merchant.deletion_scheduled, merchant.deletion_cancelled, merchant.deleted, merchant.clerk_user_deleted, card.suspended, trial.extended, customer.birthdate_updated, customer.phone_revealed, customer.deleted, stamp.cancelled, payment.approved, payment.rejected, package.created, package.updated, settings.app_updated, settings.billing_updated, settings.payment_method_updated, waitlist.added, waitlist.verified, waitlist.rejected, waitlist.reopened]
     AuditLogEntry:
       type: object
       required: [id, action, admin, subject_type, subject_id, subject_label, before, after, ip_address, created_at]

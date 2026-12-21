@@ -55,6 +55,8 @@ export type UpdateCustomerBirthdateBody =
 
 export type WaitlistEntry = Schemas["WaitlistEntry"];
 export type AddWaitlistBody = operations["adminAddWaitlistEntry"]["requestBody"]["content"]["application/json"];
+export type WaitlistStatus = Schemas["WaitlistStatus"];
+export type ReviewWaitlistBody = operations["adminReviewWaitlistEntry"]["requestBody"]["content"]["application/json"];
 
 export type AdminPackage = Schemas["AdminPackage"];
 export type PackageDuration = AdminPackage["prices"][number]["duration_months"];
