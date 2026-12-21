@@ -42,7 +42,7 @@ export type WaitlistFormText = {
   success: { title: string; text: string; again: string };
 };
 
-type WaitlistFormProps = {
+export type WaitlistFormProps = {
   governorates: Lookup[];
   businessTypes: Lookup[];
   text: WaitlistFormText;

@@ -5,7 +5,6 @@ import { routing } from "@/i18n/routing";
 import { legalMetadata } from "@/site/legal/metadata";
 import { PrivacyPolicy } from "@/site/legal/PrivacyPolicy";
 import { SiteFooter } from "@/site/layout/SiteFooter";
-import { SiteHeader } from "@/site/layout/SiteHeader";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/privacy">) {
   const { locale } = await params;
@@ -19,7 +18,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/priva
 
   return (
     <>
-      <SiteHeader pathname="/privacy" />
+      {/* No header here: on a long page to read it only got in the way. The footer links back. */}
       <PrivacyPolicy />
       <SiteFooter pathname="/privacy" />
     </>

@@ -29,7 +29,9 @@ export async function Hero() {
       <StampsBackdrop variant="hero" />
       <div className="relative mx-auto grid max-w-6xl items-end gap-8 px-4 pt-8 sm:gap-12 sm:px-6 sm:pt-16 lg:pt-10 lg:grid-cols-[7fr_5fr] lg:gap-12">
         <div className="flex flex-col items-start self-center sm:pb-4 lg:pb-10">
-          <h1 className="hero-enter w-fit text-4xl leading-tight font-black text-fg sm:text-5xl" style={enterDelay(80, 0)}>
+          {/* The title is there from the first paint (no entrance), so the page shows its main words at once: the lines
+              under it come in. */}
+          <h1 className="w-fit text-4xl leading-tight font-black text-fg sm:text-5xl">
             {t("title")}
             <Squiggle className="mt-3 max-w-96" />
           </h1>

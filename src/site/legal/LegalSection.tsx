@@ -12,7 +12,7 @@ export function LegalSection({ id, number, title, children }: LegalSectionProps)
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="scroll-mt-24 border-t border-border pt-10 first:border-0 first:pt-0"
+      className="scroll-mt-8 border-t border-border pt-10 first:border-0 first:pt-0"
     >
       <h2 id={`${id}-title`} className="flex items-center gap-3 text-2xl font-bold text-fg">
         {number !== undefined && (

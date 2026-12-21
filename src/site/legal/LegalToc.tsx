@@ -44,7 +44,7 @@ export function LegalToc({ title, items }: LegalTocProps) {
 
       <nav
         aria-label={title}
-        className="sticky top-24 hidden max-h-[calc(100dvh-8rem)] overflow-y-auto lg:block print:hidden"
+        className="sticky top-8 hidden max-h-[calc(100dvh-4rem)] overflow-y-auto lg:block print:hidden"
       >
         <p className="mb-2 px-3 text-xs font-bold text-fg-muted">{title}</p>
         <TocLinks items={items} />
