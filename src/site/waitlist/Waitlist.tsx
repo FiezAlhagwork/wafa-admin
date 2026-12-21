@@ -9,7 +9,8 @@ import { policy } from "@/site/legal/policy-config";
 import { getPricing } from "@/site/pricing/service";
 import { getWaitlistCount, getWaitlistLookups } from "./service";
 import { WaitlistCount, type CountForms } from "./WaitlistCount";
-import { WaitlistForm, type WaitlistFormText } from "./WaitlistForm";
+import { LazyWaitlistForm } from "./LazyWaitlistForm";
+import type { WaitlistFormText } from "./WaitlistForm";
 
 type Perk = { icon: Icon; text: string; accent?: boolean };
 
@@ -88,7 +89,7 @@ export async function Waitlist() {
 
           <div className={cn("rounded-3xl bg-surface p-6 text-fg sm:p-8", inkOutline)}>
             {lookups ? (
-              <WaitlistForm
+              <LazyWaitlistForm
                 governorates={lookups.governorates}
                 businessTypes={lookups.business_types}
                 text={t.raw("form") as WaitlistFormText}
